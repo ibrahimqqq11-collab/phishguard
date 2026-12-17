@@ -41,11 +41,14 @@ def get_gemini():
     global gemini_client
     if gemini_client is None and get_api_key():
         from google import genai
-        gemini_client = genai.Client(api_key=get_api_key())
+        from google.genai import types
+        options = types.HttpOptions(timeout=25000, retry_options=types.HttpRetryOptions(attempts=1))
+        gemini_client = genai.Client(api_key=get_api_key(), http_options=options)
     return gemini_client
 
 
 found_models = None
+working_model = None
 
 
 def find_flash_models(client):
@@ -74,10 +77,15 @@ def ask_gemini(prompt, image=None, mime_type="image/png"):
         contents.append(types.Part.from_bytes(data=image, mime_type=mime_type))
     contents.append(prompt)
     config = types.GenerateContentConfig(temperature=0, response_mime_type="application/json")
+    global working_model
     last_error = None
-    for model in MODELS + find_flash_models(client):
+    models = MODELS
+    if working_model is not None:
+        models = [working_model]
+    for model in models + find_flash_models(client):
         try:
             response = client.models.generate_content(model=model, contents=contents, config=config)
+            working_model = model
             return json.loads(response.text)
         except Exception as error:
             last_error = error
