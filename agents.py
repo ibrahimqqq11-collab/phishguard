@@ -42,7 +42,7 @@ def get_gemini():
     if gemini_client is None and get_api_key():
         from google import genai
         from google.genai import types
-        options = types.HttpOptions(timeout=25000, retry_options=types.HttpRetryOptions(attempts=1))
+        options = types.HttpOptions(timeout=60000, retry_options=types.HttpRetryOptions(attempts=1))
         gemini_client = genai.Client(api_key=get_api_key(), http_options=options)
     return gemini_client
 
@@ -76,7 +76,12 @@ def ask_gemini(prompt, image=None, mime_type="image/png"):
     if image is not None:
         contents.append(types.Part.from_bytes(data=image, mime_type=mime_type))
     contents.append(prompt)
-    config = types.GenerateContentConfig(temperature=0, response_mime_type="application/json")
+    fast_config = types.GenerateContentConfig(
+        temperature=0,
+        response_mime_type="application/json",
+        thinking_config=types.ThinkingConfig(thinking_level="low"),
+    )
+    plain_config = types.GenerateContentConfig(temperature=0, response_mime_type="application/json")
     global working_model
     last_error = None
     models = MODELS
@@ -84,8 +89,14 @@ def ask_gemini(prompt, image=None, mime_type="image/png"):
         models = [working_model]
     for model in models + find_flash_models(client):
         try:
-            response = client.models.generate_content(model=model, contents=contents, config=config)
+            try:
+                response = client.models.generate_content(model=model, contents=contents, config=fast_config)
+            except Exception as error:
+                if "INVALID_ARGUMENT" not in str(error) and "400" not in str(error):
+                    raise
+                response = client.models.generate_content(model=model, contents=contents, config=plain_config)
             working_model = model
+            print("Gemini model used:", model)
             return json.loads(response.text)
         except Exception as error:
             last_error = error
