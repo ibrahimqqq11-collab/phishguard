@@ -1,0 +1,22 @@
+[
+ {"text": "عميلنا العزيز، تم رصد محاولة دخول لحسابك في بنك مصر. لتأمين حسابك ادخل على banquemisr-secure.online واكتب بياناتك", "sender": "BM-Security", "lang": "ar", "label": "scam"},
+ {"text": "اورانج: كسبت 10 جيجا مجانا! فعّلها دلوقتي من اللينك ده bit.ly/orng10gb", "sender": "01223344556", "lang": "ar", "label": "scam"},
+ {"text": "انا مندوب البريد المصري، شحنتك متوقفة في الجمارك ولازم تدفع 45 جنيه رسوم عشان تتسلم", "sender": "01009988776", "lang": "ar", "label": "scam"},
+ {"text": "ماما انا في مشكلة وموبايلي فاصل، ابعتيلي كارت شحن 100 على الرقم ده بسرعة", "sender": "01155443322", "lang": "ar", "label": "scam"},
+ {"text": "استثمر 1000 جنيه وخد 5000 بعد أسبوع مضمون! ابعت على انستاباي واحنا نشغلهملك", "sender": "", "lang": "ar", "label": "scam"},
+ {"text": "Your Amazon account has been locked due to suspicious activity. Verify your identity at amaz0n-help.xyz", "sender": "amazon-support@outlook.com", "lang": "en", "label": "scam"},
+ {"text": "Apple ID: your payment method expired. Update it here to avoid losing access: http://apple-id-verify.top/login", "sender": "", "lang": "en", "label": "scam"},
+ {"text": "Congratulations! You have been selected for a $1000 Walmart gift card. Claim now: tinyurl.com/claim1000", "sender": "+12025550143", "lang": "en", "label": "scam"},
+ {"text": "This is the bank fraud team. Please tell us the code we just sent you so we can stop the transaction.", "sender": "", "lang": "en", "label": "scam"},
+ {"text": "Your package could not be delivered. Pay the 1.99 redelivery fee: http://185.22.14.9/parcel", "sender": "", "lang": "en", "label": "scam"},
+ {"text": "يا جماعة المحاضرة اتأجلت للساعة 12 بدل 10", "sender": "", "lang": "ar", "label": "safe"},
+ {"text": "اتصالات: باقتك هتتجدد يوم 20 الشهر ده. لمعرفة رصيدك اطلب *950#", "sender": "Etisalat", "lang": "ar", "label": "safe"},
+ {"text": "تم استلام طلبك رقم 5521 من طلبات وجاري التحضير", "sender": "", "lang": "ar", "label": "safe"},
+ {"text": "بابا بيقولك كلمه لما تفضى", "sender": "01001234567", "lang": "ar", "label": "safe"},
+ {"text": "CIB: تم إيداع راتب شهر ديسمبر في حسابك المنتهي بـ 8890", "sender": "CIB", "lang": "ar", "label": "safe"},
+ {"text": "Your WhatsApp code: 551-203. Don't share this code with others.", "sender": "WhatsApp", "lang": "en", "label": "safe"},
+ {"text": "Can you pick up some milk on your way home?", "sender": "", "lang": "en", "label": "safe"},
+ {"text": "Your library book is due back on Friday. Renew online at your student portal.", "sender": "", "lang": "en", "label": "safe"},
+ {"text": "PayPal: You sent $25.00 to John Smith. Details are in your PayPal app.", "sender": "service@paypal.com", "lang": "en", "label": "safe"},
+ {"text": "Team lunch is at 1pm today at the usual place.", "sender": "", "lang": "en", "label": "safe"}
+]

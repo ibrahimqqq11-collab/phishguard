@@ -1,5 +1,10 @@
 # 🛡️ PhishGuard
 
+[![Live demo](https://img.shields.io/badge/demo-live-1565c0?logo=streamlit)](https://phishguard-eg.streamlit.app)
+[![tests](https://github.com/ibrahimqqq11-collab/phishguard/actions/workflows/tests.yml/badge.svg)](https://github.com/ibrahimqqq11-collab/phishguard/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/python-3.12-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+
 **A simple multi-agent phishing & scam message detector for Arabic (including Egyptian dialect) and English.**
 
 Paste an SMS, WhatsApp message or email (or upload a screenshot) and four AI agents analyze it.
@@ -35,7 +40,7 @@ You get a risk level (Safe / Suspicious / High Risk), a score from 0 to 100, the
 
 | Agent | What it checks | How |
 |---|---|---|
-| **Message Agent** | threats, urgency, requests for password / OTP / card number, fake prizes, money requests, prompt-injection attempts | keyword rules (Arabic + English) averaged with a Gemini score |
+| **Message Agent** | threats, urgency, requests for password / OTP / card number / ID photo, fake prizes, money or gift-card requests, "I changed my number" impersonation, fake job fees, prompt-injection attempts | keyword rules (Arabic + English) averaged with a Gemini score |
 | **URL Agent** | IP instead of a domain, URL shorteners, suspicious TLDs (.xyz, .top…), words like *login / verify*, look-alike brand domains (`paypa1.com`, `vodafone-gift.com`) | pure Python, links are **never opened** |
 | **Sender Agent** | a sender that claims to be a company but doesn't match (bank from a normal mobile number, company from `@gmail.com`, look-alike email domains) | pure Python + `brands.json` |
 | **Decision Agent** | combines the 3 scores with fixed weights → level | 0–39 Safe · 40–69 Suspicious · 70–100 High Risk |
@@ -69,47 +74,49 @@ streamlit run app.py
 Get a free Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey).
 The app also runs without a key (rules only).
 
-**Run the test set** (40 messages, 20 scam + 20 safe):
+**Run the tests:**
 
 ```bash
-python tests/evaluate.py
+python -m pytest -q tests                        # unit tests
+python tests/evaluate.py                         # 40-message test set
+python tests/evaluate.py tests/holdout_set.json  # 20 unseen messages
 ```
+
+The tests also run automatically on GitHub Actions for every push and pull request.
 
 ## Project structure
 
 ```
-app.py            Streamlit website (RTL Arabic UI, history, "try example")
+app.py            Streamlit website (RTL Arabic UI: check / history / stats / about tabs, report download)
 graph.py          LangGraph pipeline (3 agents in parallel → decision)
 agents.py         the 4 agents + Gemini helper
 tools.py          rule-based checks: keywords, URLs, sender, masking
 brands.json       18 Egyptian & global brands with their official domains
 database.py       SQLite history (sensitive numbers masked)
 samples/          6 demo messages (2 safe, 2 suspicious, 2 high risk)
-tests/            40-message test set + evaluate.py + results
-docs/             screenshot, team Git guide, deployment guide
+tests/            unit tests, 40-message test set, 20-message holdout set, evaluate.py, results
+docs/             screenshot, team Git guide, deployment guide, slides
+.github/          GitHub Actions workflow that runs the tests
 ```
 
-## Results (preliminary)
+## Results
 
-On our 40-message test set (rules only, no Gemini): **90% accuracy**, 16/20 scams caught, **0** safe messages wrongly flagged.
-See [`tests/results_rules_only.txt`](tests/results_rules_only.txt). This is a small test set, so treat it as a first estimate.
+Rules only (no Gemini):
 
-## Team
+| Test set | Accuracy | Scams caught | Safe messages wrongly flagged |
+|---|---|---|---|
+| Main set (40 messages, 20 scam + 20 safe) | **100%** | 20/20 | 0 |
+| Holdout set (20 new messages, written after the rules were finished) | **85%** | 7/10 | 0 |
 
-| Name | Role |
-|---|---|
-| _Member 1_ | Team lead / Decision Agent |
-| _Member 2_ | Message Agent |
-| _Member 3_ | URL Agent |
-| _Member 4_ | Sender Agent |
-| _Member 5_ | LangGraph pipeline |
-| _Member 6_ | Streamlit UI |
-| _Member 7_ | Testing & evaluation |
-| _Member 8_ | Report & presentation |
+The rules were improved using the main set, so the **holdout set is the honest number**.
+The 3 missed holdout messages (a "mum, send me a recharge card" story, a fake investment offer, a fake "bank fraud team" asking for the code) show where rules alone are weak and Gemini helps.
+See [`tests/results_rules_only.txt`](tests/results_rules_only.txt) and [`tests/results_holdout.txt`](tests/results_holdout.txt).
 
 ## Guides
 - [Git guide for the team](docs/GIT_GUIDE.md)
 - [Deploy to Streamlit Community Cloud](docs/DEPLOY.md)
 - [Presentation slides content](docs/SLIDES.md)
+
+Licensed under the [MIT License](LICENSE).
 
 > ⚠️ Student demo project. It gives a helpful warning, not a guarantee. Always verify with the official company.

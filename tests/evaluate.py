@@ -6,7 +6,12 @@ sys.path.insert(0, os.getcwd())
 
 from graph import analyze
 
-with open("tests/test_set.json", encoding="utf-8") as f:
+file_name = "tests/test_set.json"
+if len(sys.argv) > 1:
+    file_name = sys.argv[1]
+
+print("Test file:", file_name)
+with open(file_name, encoding="utf-8") as f:
     test_set = json.load(f)
 
 caught = 0

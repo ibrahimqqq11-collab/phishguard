@@ -58,14 +58,14 @@
 3. Open the agent details: fake NBE domain, mobile-number sender
 4. Try a safe message (friend / real Amazon order) → 🟢 Safe
 5. Paste a message from the audience
-6. Show the History section
+6. Show the History and Stats tabs, and download the report
 
 ## Slide 10: Results
-- Test set: 40 messages (20 scam, 20 safe, Arabic + English)
-- **Accuracy 90%** (rules only, without Gemini)
-- 16/20 scams caught · **0 safe messages wrongly flagged**
-- Missed: social-engineering scams with no link ("I'm your cousin, I changed my number")
-- Small test set → preliminary result
+- Main set: 40 messages (20 scam, 20 safe, Arabic + English) → **100%** (first version: 90%)
+- We added rules for "I changed my number", fake job fees, ID-photo and gift-card requests
+- Holdout set: 20 **new** messages written after the rules were done → **85%** (7/10 scams, 10/10 safe)
+- **0 safe messages wrongly flagged** in both sets (all numbers: rules only, without Gemini)
+- Still missed by rules: fake investments, "send me a recharge card" stories, fake "fraud team" asking for the code
 
 ## Slide 11: Limitations & future work
 - **Limitations:** keyword rules can be avoided · small brand list (18) · links not expanded · free-tier AI limits · small test set

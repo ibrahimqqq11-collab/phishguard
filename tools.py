@@ -62,7 +62,7 @@ SCAM_SIGNS = [
         "reason": "بيستعجلك وبيضغط عليك عشان تتصرف بسرعة",
         "keywords": ["urgent", "immediately", "within 24 hours", "act now", "last chance", "asap",
                      "فورا", "حالا", "بسرعه", "خلال 24 ساعه", "اخر فرصه", "في اسرع وقت", "النهارده بس",
-                     "متتاخرش", "عاجل"],
+                     "متتاخرش", "عاجل", "ضروري", "urgently", "right now"],
     },
     {
         "points": 20,
@@ -80,8 +80,35 @@ SCAM_SIGNS = [
     {
         "points": 15,
         "reason": "بيطلب منك تحول فلوس أو تدفع رسوم",
-        "keywords": ["transfer", "send money", "fees", "pay now", "gift card", "bitcoin",
+        "keywords": ["transfer", "send money", "send me money", "fees", "pay now", "you owe", "back taxes",
                      "حول", "حولي", "تحويل", "ابعت فلوس", "رسوم", "ادفع", "فودافون كاش", "شحن رصيد"],
+    },
+    {
+        "points": 30,
+        "reason": "بيقول إنه حد قريب منك وغيّر رقمه (انتحال شخصية)",
+        "keywords": ["new number", "changed my number", "lost my phone", "my phone broke", "hi mum", "hi mom",
+                     "hi dad", "غيرت رقمي", "رقمي الجديد", "ده رقمي الجديد", "موبايلي ضاع", "تليفوني ضاع",
+                     "موبايلي اتسرق", "تليفوني اتسرق", "انا ابن خالتك", "انا ابن عمك", "انا ابن خالك",
+                     "انا ابن عمتك"],
+    },
+    {
+        "points": 25,
+        "reason": "عرض شغل أو ربح سهل بس لازم تدفع الأول",
+        "keywords": ["work from home", "registration fee", "earn money fast", "easy money", "per day from home",
+                     "فرصه شغل", "شغل من البيت", "رسوم تسجيل", "رسوم اشتراك", "هتكسب", "ربح يومي",
+                     "دخل اضافي"],
+    },
+    {
+        "points": 25,
+        "reason": "بيطلب صورة البطاقة أو بيانات شخصية",
+        "keywords": ["national id", "id card", "passport", "id photo", "social security", "ssn",
+                     "صوره البطاقه", "البطاقه الشخصيه", "الرقم القومي", "صوره الباسبور", "وش وضهر البطاقه"],
+    },
+    {
+        "points": 25,
+        "reason": "بيطلب الدفع بكروت هدايا أو عملات رقمية (مفيش جهة رسمية بتعمل كدا)",
+        "keywords": ["gift card", "gift cards", "itunes card", "google play card", "steam card", "bitcoin",
+                     "crypto", "usdt", "كروت شحن", "كارت جوجل بلاي", "بيتكوين", "عمله رقميه"],
     },
     {
         "points": 10,
@@ -109,6 +136,12 @@ def message_signals(text):
                 score = score + sign["points"]
                 reasons.append(sign["reason"])
                 break
+    asks_money = "بيطلب منك تحول فلوس أو تدفع رسوم" in reasons
+    pressure = "بيستعجلك وبيضغط عليك عشان تتصرف بسرعة" in reasons
+    fake_person = "بيقول إنه حد قريب منك وغيّر رقمه (انتحال شخصية)" in reasons
+    if asks_money and (pressure or fake_person):
+        score = score + 15
+        reasons.append("بيطلب فلوس ومعاها ضغط أو قصة غريبة (أشهر طريقة نصب)")
     if score > 100:
         score = 100
     return score, reasons
