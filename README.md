@@ -5,7 +5,7 @@
 Paste an SMS, WhatsApp message or email (or upload a screenshot) and four AI agents analyze it.
 You get a risk level (Safe / Suspicious / High Risk), a score from 0 to 100, the main reasons, and advice in simple Egyptian Arabic.
 
-> 🔗 **Live demo:** https://YOUR-APP-NAME.streamlit.app  *(replace after deployment)*
+> 🔗 **Live demo:** https://phishguard-eg.streamlit.app
 
 ![PhishGuard screenshot](docs/screenshot.png)
 

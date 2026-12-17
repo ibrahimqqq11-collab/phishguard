@@ -22,7 +22,7 @@
      GEMINI_API_KEY = "AIza...المفتاح بتاعك"
      ```
 5. دوس **Deploy** واستنى دقيقتين لحد ما المكتبات تتسطب.
-6. خد اللينك (مثلًا `https://phishguard-eg.streamlit.app`) وحطه في README مكان `YOUR-APP-NAME`.
+6. خد اللينك (مثلًا `https://phishguard-eg.streamlit.app`).
 
 ## لو عايز تغيّر المفتاح بعدين
 من صفحة الـ app: **⋮ → Settings → Secrets**، عدّل، ودوس **Save**. الـ app هيعمل restart لوحده.

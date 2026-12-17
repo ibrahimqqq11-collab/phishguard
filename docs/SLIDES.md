@@ -74,5 +74,5 @@
 ## Slide 12: Thank you
 - Thank you! Questions?
 - 🔗 GitHub: github.com/ibrahimqqq11-collab/phishguard
-- 🌐 Live demo: (link)
+- 🌐 Live demo: phishguard-eg.streamlit.app
 - Team names
