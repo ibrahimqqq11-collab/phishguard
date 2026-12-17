@@ -69,8 +69,10 @@ def show_report(result):
     )
     st.progress(final["score"] / 100)
 
-    if final["llm_error"] or result["message_result"].get("error"):
+    error = final["llm_error"] or result["message_result"].get("error")
+    if error:
         st.warning("Gemini مش متاح دلوقتي، فالنتيجة طالعة من القواعد بس (الدرجة نفسها مش بتتأثر).")
+        st.caption("السبب: " + error[:150])
 
     st.subheader("ليه؟")
     st.write(final["explanation"])
