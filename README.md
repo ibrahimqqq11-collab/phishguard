@@ -110,5 +110,6 @@ See [`tests/results_rules_only.txt`](tests/results_rules_only.txt). This is a sm
 ## Guides
 - [Git guide for the team](docs/GIT_GUIDE.md)
 - [Deploy to Streamlit Community Cloud](docs/DEPLOY.md)
+- [Presentation slides content](docs/SLIDES.md)
 
 > ⚠️ Student demo project. It gives a helpful warning, not a guarantee. Always verify with the official company.
