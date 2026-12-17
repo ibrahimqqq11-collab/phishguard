@@ -61,6 +61,7 @@ def find_flash_models(client):
                 skip = ["lite", "image", "tts", "live", "audio", "embedding", "exp"]
                 if "flash" in name and not any(word in name for word in skip):
                     found_models.append(name)
+            print("Gemini flash models available:", found_models)
         except Exception:
             pass
         found_models.sort(reverse=True)
@@ -99,6 +100,7 @@ def ask_gemini(prompt, image=None, mime_type="image/png"):
             print("Gemini model used:", model)
             return json.loads(response.text)
         except Exception as error:
+            print("Gemini model failed:", model, str(error)[:120])
             last_error = error
             if "404" not in str(error) and "NOT_FOUND" not in str(error):
                 break
