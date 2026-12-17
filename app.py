@@ -204,10 +204,11 @@ def show_report(text, sender, result):
     final = result["final"]
     show_result_card(final)
 
-    error = final["llm_error"] or result["message_result"].get("error")
-    if error:
+    if final["llm_error"]:
         st.warning("Gemini مش متاح دلوقتي، فالشرح طالع من القواعد بس. الدرجة نفسها اتحسبت عادي.")
-        st.caption("السبب: " + error[:150])
+        st.caption("السبب: " + final["llm_error"][:150])
+    elif result["message_result"].get("error"):
+        st.caption("ℹ️ Gemini ماردش على فحص نص الرسالة، فالـ agent ده اشتغل بالقواعد بس.")
 
     st.markdown('<div class="section-title">💬 الخلاصة</div>', unsafe_allow_html=True)
     st.write(final["explanation"])

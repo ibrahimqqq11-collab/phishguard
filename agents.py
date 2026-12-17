@@ -94,10 +94,13 @@ def ask_gemini(prompt, image=None, mime_type="image/png"):
     plain_config = types.GenerateContentConfig(temperature=0, response_mime_type="application/json")
     global working_model
     last_error = None
-    models = MODELS
+    models = []
     if working_model is not None:
-        models = [working_model]
-    for model in models + find_flash_models(client):
+        models.append(working_model)
+    for model in MODELS + find_flash_models(client):
+        if model not in models:
+            models.append(model)
+    for model in models:
         if "2.5" in model:
             thinking = types.ThinkingConfig(thinking_budget=0)
         else:
@@ -122,7 +125,12 @@ def ask_gemini(prompt, image=None, mime_type="image/png"):
             if "504" in text or "DEADLINE" in text or "timed out" in text.lower() or "timeout" in text.lower():
                 paused_until = time.time() + 180
                 break
-            if "404" not in text and "NOT_FOUND" not in text:
+            try_next = ["404", "NOT_FOUND", "503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED"]
+            should_try_next = False
+            for word in try_next:
+                if word in text:
+                    should_try_next = True
+            if not should_try_next:
                 break
     raise last_error
 
