@@ -1,0 +1,6 @@
+{
+  "title": "High Risk: fake PayPal",
+  "text": "URGENT: Your PayPal account has been suspended. Verify your password and card number within 24 hours: http://paypa1.com/login",
+  "sender": "paypal.support@gmail.com",
+  "expected": "High Risk"
+}

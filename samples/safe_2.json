@@ -1,0 +1,6 @@
+{
+  "title": "Safe: real Amazon order",
+  "text": "Your Amazon order #402-1234567 has shipped and will arrive on Sunday. Track it in the Amazon app.",
+  "sender": "Amazon",
+  "expected": "Safe"
+}
