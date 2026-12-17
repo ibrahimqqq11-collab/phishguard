@@ -1,5 +1,6 @@
 import json
 import os
+import time
 
 from tools import check_sender, check_url, extract_urls, message_signals
 
@@ -42,13 +43,14 @@ def get_gemini():
     if gemini_client is None and get_api_key():
         from google import genai
         from google.genai import types
-        options = types.HttpOptions(timeout=60000, retry_options=types.HttpRetryOptions(attempts=1))
+        options = types.HttpOptions(timeout=15000, retry_options=types.HttpRetryOptions(attempts=1))
         gemini_client = genai.Client(api_key=get_api_key(), http_options=options)
     return gemini_client
 
 
 found_models = None
 working_model = None
+paused_until = 0
 
 
 def find_flash_models(client):
@@ -61,7 +63,7 @@ def find_flash_models(client):
                 skip = ["lite", "image", "tts", "live", "audio", "embedding", "exp"]
                 if "flash" in name and not any(word in name for word in skip):
                     found_models.append(name)
-            print("Gemini flash models available:", found_models)
+            print("Gemini flash models available:", found_models, flush=True)
         except Exception:
             pass
         found_models.sort(reverse=True)
@@ -69,10 +71,13 @@ def find_flash_models(client):
 
 
 def ask_gemini(prompt, image=None, mime_type="image/png"):
+    global paused_until
     from google.genai import types
     client = get_gemini()
     if client is None:
         raise RuntimeError("no GEMINI_API_KEY")
+    if time.time() < paused_until:
+        raise RuntimeError("Gemini is slow right now, using rules only for a few minutes")
     contents = []
     if image is not None:
         contents.append(types.Part.from_bytes(data=image, mime_type=mime_type))
@@ -97,12 +102,16 @@ def ask_gemini(prompt, image=None, mime_type="image/png"):
                     raise
                 response = client.models.generate_content(model=model, contents=contents, config=plain_config)
             working_model = model
-            print("Gemini model used:", model)
+            print("Gemini model used:", model, flush=True)
             return json.loads(response.text)
         except Exception as error:
-            print("Gemini model failed:", model, str(error)[:120])
+            print("Gemini model failed:", model, str(error)[:120], flush=True)
             last_error = error
-            if "404" not in str(error) and "NOT_FOUND" not in str(error):
+            text = str(error)
+            if "504" in text or "DEADLINE" in text or "timed out" in text.lower() or "timeout" in text.lower():
+                paused_until = time.time() + 180
+                break
+            if "404" not in text and "NOT_FOUND" not in text:
                 break
     raise last_error
 
