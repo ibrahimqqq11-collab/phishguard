@@ -60,6 +60,16 @@ CSS = """
   .stButton button[kind="primary"] { background: var(--primary); border-color: var(--primary); color: #ffffff; font-weight: 700; }
   .stButton button[kind="primary"]:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
   [data-testid="stExpander"] details { background: var(--soft); border-color: var(--border); }
+  [data-testid="stExpander"] summary, [data-testid="stExpander"] summary:hover {
+      background: var(--soft) !important; color: var(--text) !important; }
+  [data-testid="stExpander"] summary p, [data-testid="stExpander"] summary svg { color: var(--title) !important;
+                                                                                 fill: var(--title); }
+  [data-testid="stExpanderDetails"] { background: var(--card); }
+  [data-testid="stCode"], [data-testid="stCode"] pre, .stCode pre, .stCodeBlock pre {
+      background: var(--soft) !important; border: 1px solid var(--border); border-radius: 10px; }
+  [data-testid="stCode"] code, [data-testid="stCode"] span, .stCode code, .stCodeBlock code {
+      color: var(--text) !important; background: transparent !important; }
+  [data-testid="stCode"] button { background: var(--card) !important; color: var(--text) !important; }
   [data-testid="stAlert"], [data-testid="stAlertContainer"], .stAlert > div { background: var(--tip-bg) !important; }
   [data-testid="stAlert"] p, [data-testid="stAlertContainer"] p { color: var(--tip-text) !important; }
   .stSelectbox [role="group"], .stSelectbox input, .stSelectbox [data-baseweb="select"] > div {
