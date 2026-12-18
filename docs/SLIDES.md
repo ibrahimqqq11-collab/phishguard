@@ -1,5 +1,7 @@
 # PhishGuard: presentation slides content (12 slides)
 
+> The ready PowerPoint file [`PhishGuard_presentation.pptx`](PhishGuard_presentation.pptx) is a short 8-slide version. Slides 3 to 6 are a simulation: the message moves through the agents with a Morph transition (open it in PowerPoint and press F5).
+
 ## Slide 1: Title
 - **PhishGuard** 🛡️
 - A multi-agent phishing & scam message detector
