@@ -271,15 +271,18 @@ def domain_age_days(domain):
     age = None
     try:
         request = urllib.request.Request("https://rdap.org/domain/" + name,
-                                         headers={"Accept": "application/rdap+json"})
+                                         headers={"Accept": "application/rdap+json, application/json",
+                                                  "User-Agent": "PhishGuard/1.0"})
         with urllib.request.urlopen(request, timeout=4) as response:
             data = json.loads(response.read().decode("utf-8"))
         for event in data.get("events", []):
             if event.get("eventAction") == "registration":
                 registered = datetime.fromisoformat(event["eventDate"].replace("Z", "+00:00"))
                 age = (datetime.now(timezone.utc) - registered).days
-    except Exception:
+    except Exception as error:
+        print("Domain age lookup failed:", name, str(error)[:120], flush=True)
         age = None
+    print("Domain age:", name, age, flush=True)
     domain_ages[name] = age
     return age
 
