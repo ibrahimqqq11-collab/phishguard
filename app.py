@@ -19,7 +19,7 @@ import hmac
 from agents import get_gemini, get_secret, read_screenshot
 from database import (clear_history, count_by_level, count_feedback, load_evaluations, load_history,
                       save_analysis, save_evaluation, save_feedback)
-from gmail_watch import check_inbox, get_status, set_paused
+from gmail_watch import check_inbox, clean_login, get_status, set_paused
 from graph import analyze
 from texts import UI, translate_reason
 
@@ -620,6 +620,10 @@ def gmail_tab():
                 st.rerun()
             else:
                 st.error(T["gmail_wrong"])
+        return
+
+    if len(clean_login(address, password)[1]) != 16:
+        st.error(T["gmail_bad_password"])
         return
 
     try:

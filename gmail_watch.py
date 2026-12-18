@@ -174,7 +174,14 @@ def build_report(mail, result, report_to, sender_address, lang="ar"):
     return report
 
 
+def clean_login(address, password):
+    address = "".join(ch for ch in str(address) if ch.isascii() and not ch.isspace())
+    password = "".join(ch for ch in str(password) if ch.isascii() and ch.isalnum())
+    return address, password
+
+
 def check_inbox(address, password, report_to="", lang="ar", limit=10):
+    address, password = clean_login(address, password)
     if not report_to:
         report_to = address
     imap = imaplib.IMAP4_SSL("imap.gmail.com")
@@ -209,7 +216,8 @@ def check_inbox(address, password, report_to="", lang="ar", limit=10):
 
 def open_inbox(address, password):
     imap = imaplib.IMAP4_SSL("imap.gmail.com")
-    imap.login(address, password.replace(" ", ""))
+    address, password = clean_login(address, password)
+    imap.login(address, password)
     return imap
 
 
