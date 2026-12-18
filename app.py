@@ -56,9 +56,25 @@ CSS = """
       background: var(--soft) !important; border-color: var(--border) !important; }
   .stTextArea textarea::placeholder, .stTextInput input::placeholder { color: var(--muted) !important; }
   [data-baseweb="popover"] li { background: var(--card); color: var(--text); }
-  .stButton button, .stDownloadButton button { background: var(--soft); color: var(--text); border-color: var(--border); }
-  .stButton button[kind="primary"] { background: var(--primary); border-color: var(--primary); color: #ffffff; font-weight: 700; }
-  .stButton button[kind="primary"]:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .stButton button, .stDownloadButton button, [data-testid="stLinkButton"] a, .stLinkButton a {
+      background: var(--soft) !important; color: var(--text) !important; border-color: var(--border) !important; }
+  [data-testid="stLinkButton"] a p, .stLinkButton a p, .stDownloadButton button p { color: var(--text) !important; }
+  [data-testid="stLinkButton"] a:hover, .stButton button:hover, .stDownloadButton button:hover {
+      border-color: var(--primary) !important; }
+  blockquote { border-color: var(--border) !important; color: var(--muted); }
+  input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 1000px var(--soft) inset !important; -webkit-text-fill-color: var(--text) !important;
+      caret-color: var(--text); }
+  [data-testid="stTextInputRootElement"], [data-testid="stTextInputRootElement"] > div,
+  [data-baseweb="input"] > div { background: var(--soft) !important; }
+  [data-baseweb="input"] button, [data-testid="stTextInputRootElement"] button {
+      background: var(--soft) !important; color: var(--muted) !important; }
+  [data-baseweb="select"] svg { color: var(--text) !important; fill: var(--text) !important; }
+  [data-testid="stExpander"] details[open] > summary, details summary:focus { background: var(--soft) !important; }
+  .stButton button[kind="primary"] { background: var(--primary) !important; border-color: var(--primary) !important;
+                                     color: #ffffff !important; font-weight: 700; }
+  .stButton button[kind="primary"]:hover { background: var(--primary-hover) !important;
+                                           border-color: var(--primary-hover) !important; }
   [data-testid="stExpander"] details { background: var(--soft); border-color: var(--border); }
   [data-testid="stExpander"] summary, [data-testid="stExpander"] summary:hover {
       background: var(--soft) !important; color: var(--text) !important; }
@@ -693,7 +709,7 @@ def gmail_tab():
         return
 
     if not st.session_state.get("gmail_admin"):
-        typed = st.text_input(T["gmail_login"], type="password", key="gmail_password")
+        typed = st.text_input(T["gmail_login"], type="password", key="gmail_password", autocomplete="off")
         if st.button(T["gmail_enter"], type="primary"):
             if hmac.compare_digest(typed.encode(), str(admin).encode()):
                 st.session_state.gmail_admin = True
