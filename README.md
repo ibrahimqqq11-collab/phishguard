@@ -131,7 +131,7 @@ See [`tests/results_rules_only.txt`](tests/results_rules_only.txt), [`tests/resu
 
 ## Gmail watch (optional)
 
-`gmail_watch.py` reads the emails received in the last day, runs them through the same 4 agents and sends a report email for each one (level, score, reasons, advice, card numbers masked). It runs every 10 minutes on GitHub Actions (`.github/workflows/gmail_watch.yml`) and can be turned on or off from the Actions page. Setup steps are in [DEPLOY.md](docs/DEPLOY.md).
+`gmail_watch.py` reads the emails received in the last day, runs them through the same 4 agents and sends a report email for each one (level, score, reasons, advice, card numbers masked). It runs every 10 minutes on GitHub Actions (`.github/workflows/gmail_watch.yml`) and can be turned on or off from the **Gmail** tab on the website (owner password) or from the Actions page. Setup steps are in [DEPLOY.md](docs/DEPLOY.md).
 
 ## Guides
 - [Git guide for the team](docs/GIT_GUIDE.md)

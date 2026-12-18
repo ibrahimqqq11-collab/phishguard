@@ -14,9 +14,12 @@ if os.path.exists(".env"):
                 key, value = line.split("=", 1)
                 os.environ.setdefault(key.strip(), value.strip().strip('"'))
 
-from agents import get_gemini, read_screenshot
+import hmac
+
+from agents import get_gemini, get_secret, read_screenshot
 from database import (clear_history, count_by_level, count_feedback, load_evaluations, load_history,
                       save_analysis, save_evaluation, save_feedback)
+from gmail_watch import check_inbox, get_status, set_paused
 from graph import analyze
 from texts import UI, translate_reason
 
@@ -595,6 +598,73 @@ If there is no link or no sender, the weights are shared between the other agent
 """
 
 
+def mask_email(address):
+    name, domain = address.split("@")
+    return name[:3] + "****@" + domain
+
+
+def gmail_tab():
+    address = get_secret("GMAIL_ADDRESS")
+    password = get_secret("GMAIL_APP_PASSWORD")
+    admin = get_secret("ADMIN_PASSWORD")
+    st.subheader(T["gmail_title"])
+    if not address or not password or not admin:
+        st.info(T["gmail_not_set"])
+        return
+
+    if not st.session_state.get("gmail_admin"):
+        typed = st.text_input(T["gmail_login"], type="password", key="gmail_password")
+        if st.button(T["gmail_enter"], type="primary"):
+            if hmac.compare_digest(typed, admin):
+                st.session_state.gmail_admin = True
+                st.rerun()
+            else:
+                st.error(T["gmail_wrong"])
+        return
+
+    try:
+        info = get_status(address, password)
+    except Exception as error:
+        st.error(T["gmail_error"] + str(error)[:150])
+        return
+
+    state = T["gmail_on"]
+    color = COLORS["Safe"]
+    if info["paused"]:
+        state = T["gmail_off"]
+        color = COLORS["High Risk"]
+    st.markdown('<div class="agent-card"><b>' + T["gmail_connected"] + ":</b> " + safe_html(mask_email(address)) +
+                "<br>" + dot(color) + " " + state + "</div>", unsafe_allow_html=True)
+
+    left, right = st.columns(2)
+    if info["paused"]:
+        if left.button(T["gmail_start"], type="primary", use_container_width=True):
+            set_paused(address, password, False)
+            st.rerun()
+    else:
+        if left.button(T["gmail_stop"], use_container_width=True):
+            set_paused(address, password, True)
+            st.rerun()
+    if right.button(T["gmail_check_now"], type="primary", use_container_width=True):
+        with st.spinner(T["gmail_checking"]):
+            report_to = get_secret("REPORT_TO") or address
+            checked = check_inbox(address, password.replace(" ", ""), report_to, LANG)
+        st.success(T["gmail_checked"].format(len(checked)))
+        info = get_status(address, password)
+
+    st.markdown("#### " + T["gmail_recent"])
+    if len(info["reports"]) == 0:
+        st.caption(T["gmail_none"])
+    for item in info["reports"]:
+        st.markdown(dot(COLORS[item["level"]]) + " <b>" + item["level"] + " " + safe_html(item["score"]) + "</b> · " +
+                    safe_html(item["subject"][:70]) + ' <span style="color:var(--muted);font-size:0.85em">' +
+                    safe_html(item["date"]) + "</span>", unsafe_allow_html=True)
+
+    if st.button(T["gmail_logout"]):
+        st.session_state.gmail_admin = False
+        st.rerun()
+
+
 def about_tab():
     if LANG == "en":
         st.markdown(ABOUT_EN)
@@ -606,13 +676,15 @@ def about_tab():
 st.markdown('<div class="top"><div class="logo">' + LOGO + '</div><div><h1>PhishGuard</h1><p>' +
             T["tagline"] + "</p></div></div>", unsafe_allow_html=True)
 
-tab1, tab2, tab3, tab4 = st.tabs(T["tabs"])
+tab1, tab2, tab3, tab4, tab5 = st.tabs(T["tabs"])
 with tab1:
     check_tab()
 with tab2:
-    history_tab()
+    gmail_tab()
 with tab3:
-    stats_tab()
+    history_tab()
 with tab4:
+    stats_tab()
+with tab5:
     about_tab()
 

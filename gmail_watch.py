@@ -14,6 +14,7 @@ from tools import FREE_EMAIL_DOMAINS, lookalike_brand, mask_sensitive
 
 REPORT_TAG = "PhishGuard-Report"
 CHECKED_LABEL = "PhishGuard"
+PAUSED_LABEL = "PhishGuard-Paused"
 SEARCH = "newer_than:1d -label:" + CHECKED_LABEL + " -subject:" + REPORT_TAG
 LEVEL_COLORS = {"Safe": "#16a34a", "Suspicious": "#d97706", "High Risk": "#dc2626"}
 LEVEL_ARABIC = {"Safe": "آمنة", "Suspicious": "مشبوهة", "High Risk": "خطر عالي"}
@@ -206,11 +207,61 @@ def check_inbox(address, password, report_to="", lang="ar", limit=10):
     return checked
 
 
+def open_inbox(address, password):
+    imap = imaplib.IMAP4_SSL("imap.gmail.com")
+    imap.login(address, password.replace(" ", ""))
+    return imap
+
+
+def is_paused(imap):
+    status, data = imap.list('""', PAUSED_LABEL)
+    return data[0] is not None
+
+
+def set_paused(address, password, paused):
+    imap = open_inbox(address, password)
+    if paused and not is_paused(imap):
+        imap.create(PAUSED_LABEL)
+    if not paused and is_paused(imap):
+        imap.delete(PAUSED_LABEL)
+    imap.logout()
+
+
+def get_status(address, password, limit=10):
+    imap = open_inbox(address, password)
+    paused = is_paused(imap)
+    imap.select("INBOX", readonly=True)
+    status, data = imap.uid("SEARCH", "X-GM-RAW", '"subject:' + REPORT_TAG + ' newer_than:7d"')
+    uids = data[0].split()[-limit:]
+    reports = []
+    for uid in reversed(uids):
+        status, parts = imap.uid("FETCH", uid, "(BODY.PEEK[HEADER.FIELDS (SUBJECT DATE)])")
+        header = email.message_from_bytes(parts[0][1])
+        subject = " ".join(decode_text(header.get("Subject")).split())
+        subject = subject.replace("⚠ ", "").replace(REPORT_TAG + ": ", "")
+        level = "Safe"
+        for name in ["High Risk", "Suspicious"]:
+            if subject.startswith(name):
+                level = name
+        rest = subject[len(level):].strip()
+        score = rest.split(" ")[0]
+        title = rest[len(score):].strip(" -")
+        reports.append({"date": header.get("Date", "")[:22], "level": level, "score": score, "subject": title})
+    imap.logout()
+    return {"paused": paused, "reports": reports}
+
+
 def main():
     address = get_secret("GMAIL_ADDRESS")
     password = get_secret("GMAIL_APP_PASSWORD")
     if not address or not password:
         print("Set GMAIL_ADDRESS and GMAIL_APP_PASSWORD first.")
+        return
+    imap = open_inbox(address, password)
+    paused = is_paused(imap)
+    imap.logout()
+    if paused:
+        print("Gmail watch is paused from the website.")
         return
     report_to = get_secret("REPORT_TO") or address
     lang = get_secret("REPORT_LANG") or "ar"
