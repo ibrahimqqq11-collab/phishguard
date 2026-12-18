@@ -33,6 +33,27 @@
 
 من غير المفتاح ده الموقع شغال عادي، بس مش هيسأل جوجل عن اللينكات.
 
+## فحص Gmail أوتوماتيك (اختياري)
+السكريبت `gmail_watch.py` بيقرا الإيميلات اللي وصلت في آخر يوم، يحللها بنفس الـ 4 Agents، ويبعت ريبورت لكل إيميل. الإيميل اللي اتفحص بياخد Label اسمه `PhishGuard` عشان ميتفحصش تاني.
+
+1. لازم حساب جوجل يكون عليه **2-Step Verification**.
+2. من [App passwords](https://myaccount.google.com/apppasswords) اعمل باسورد جديد باسم `PhishGuard` وانسخه.
+3. في GitHub: **Settings → Secrets and variables → Actions → New repository secret** وضيف:
+   - `GMAIL_ADDRESS`: الإيميل.
+   - `GMAIL_APP_PASSWORD`: الـ App Password.
+   - `REPORT_TO` (اختياري): الإيميل اللي يوصله الريبورت. لو مش موجود، الريبورت بيروح لنفس الإيميل.
+   - `GEMINI_API_KEY` و `SAFE_BROWSING_API_KEY` (اختياري): نفس مفاتيح الموقع.
+4. من **Actions → gmail-watch**:
+   - **Run workflow**: يفحص دلوقتي.
+   - **⋯ → Disable workflow**: إيقاف.
+   - **⋯ → Enable workflow**: تشغيل تاني. بيشتغل لوحده كل 10 دقايق تقريبًا.
+
+ملاحظات:
+- الأفضل تعمل إيميل مخصوص للتجربة، لأن نص الإيميلات بيتبعت لـ Gemini عشان يتحلل.
+- الـ App Password بيدّي دخول كامل على الإيميل. متحطوش غير في GitHub Secrets، ولو اتسرب امسحه من نفس الصفحة.
+- مفيش زرار للفحص في الموقع نفسه، لأن الموقع عام وأي حد يفتحه كان هيقدر يشغّل فحص الإيميل ويشوف عناوين الرسايل.
+- GitHub بيوقف الـ schedule لو الـ repo فضل 60 يوم من غير أي تعديل.
+
 ## لو عايز تغيّر المفتاح بعدين
 من صفحة الـ app: **⋮ → Settings → Secrets**، عدّل، ودوس **Save**. الـ app هيعمل restart لوحده.
 

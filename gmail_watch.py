@@ -1,0 +1,190 @@
+import email
+import html
+import imaplib
+import re
+import smtplib
+from email.header import decode_header
+from email.message import EmailMessage
+from email.utils import parseaddr
+
+from agents import get_secret
+from graph import analyze
+from texts import translate_reason
+from tools import mask_sensitive
+
+REPORT_TAG = "PhishGuard-Report"
+CHECKED_LABEL = "PhishGuard"
+SEARCH = "newer_than:1d -label:" + CHECKED_LABEL + " -subject:" + REPORT_TAG
+LEVEL_COLORS = {"Safe": "#16a34a", "Suspicious": "#d97706", "High Risk": "#dc2626"}
+LEVEL_ARABIC = {"Safe": "آمنة", "Suspicious": "مشبوهة", "High Risk": "خطر عالي"}
+
+
+def decode_text(value):
+    if not value:
+        return ""
+    result = ""
+    for part, charset in decode_header(value):
+        if isinstance(part, bytes):
+            result = result + part.decode(charset or "utf-8", errors="replace")
+        else:
+            result = result + part
+    return result
+
+
+def html_to_text(page):
+    page = re.sub(r"(?is)<(script|style).*?</\1>", " ", page)
+    page = re.sub(r'(?is)<a [^>]*href="([^"]+)"[^>]*>', r" \1 ", page)
+    page = re.sub(r"(?s)<[^>]+>", " ", page)
+    page = html.unescape(page)
+    return re.sub(r"\s+", " ", page).strip()
+
+
+def get_body(message):
+    plain = ""
+    rich = ""
+    for part in message.walk():
+        if part.get_content_maintype() == "multipart":
+            continue
+        if part.get("Content-Disposition", "").startswith("attachment"):
+            continue
+        data = part.get_payload(decode=True)
+        if data is None:
+            continue
+        text = data.decode(part.get_content_charset() or "utf-8", errors="replace")
+        if part.get_content_type() == "text/plain" and not plain:
+            plain = text
+        if part.get_content_type() == "text/html" and not rich:
+            rich = html_to_text(text)
+    if plain.strip():
+        return plain.strip()
+    return rich
+
+
+def read_email(raw):
+    message = email.message_from_bytes(raw)
+    name, address = parseaddr(decode_text(message.get("From")))
+    subject = decode_text(message.get("Subject"))
+    body = get_body(message)
+    return {"name": name, "address": address, "subject": subject, "body": body}
+
+
+def check_email(mail, lang="ar"):
+    text = mail["subject"] + "\n" + mail["name"] + "\n" + mail["body"][:3000]
+    return analyze(text, mail["address"], lang=lang)
+
+
+def reason_text(reason, lang):
+    if lang == "en":
+        return translate_reason(reason, "en")
+    return reason
+
+
+def build_report(mail, result, report_to, sender_address, lang="ar"):
+    final = result["final"]
+    level = final["level"]
+    color = LEVEL_COLORS[level]
+    title = level
+    if lang == "ar":
+        title = LEVEL_ARABIC[level]
+    warning = ""
+    if level == "High Risk":
+        warning = "⚠ "
+
+    report = EmailMessage()
+    report["Subject"] = warning + REPORT_TAG + ": " + level + " " + str(final["score"]) + " - " + mail["subject"][:80]
+    report["From"] = sender_address
+    report["To"] = report_to
+
+    reasons = []
+    for reason in final["top_reasons"]:
+        reasons.append(reason_text(reason, lang))
+    preview = mask_sensitive(mail["body"][:400])
+
+    lines = [
+        "PhishGuard: " + title + " (" + str(final["score"]) + "/100)",
+        "From: " + mail["name"] + " <" + mail["address"] + ">",
+        "Subject: " + mail["subject"],
+        "",
+        final["explanation"],
+        "",
+    ]
+    for reason in reasons:
+        lines.append("- " + reason)
+    lines.append("")
+    for tip in final["advice"]:
+        lines.append("* " + tip)
+    report.set_content("\n".join(lines))
+
+    direction = "rtl"
+    if lang == "en":
+        direction = "ltr"
+    reason_items = ""
+    for reason in reasons:
+        reason_items = reason_items + "<li>" + html.escape(reason) + "</li>"
+    advice_items = ""
+    for tip in final["advice"]:
+        advice_items = advice_items + "<li>" + html.escape(tip) + "</li>"
+    page = (
+        '<div dir="' + direction + '" style="font-family:Segoe UI,Tahoma,Arial,sans-serif;max-width:620px;margin:auto;'
+        'border:1px solid #e2e8f0;border-radius:14px;overflow:hidden">'
+        '<div style="background:#0f172a;color:#fff;padding:16px 22px;font-size:18px;font-weight:700">PhishGuard</div>'
+        '<div style="padding:22px">'
+        '<div style="display:inline-block;background:' + color + ';color:#fff;border-radius:20px;padding:6px 16px;'
+        'font-weight:700;font-size:18px">' + html.escape(title) + " · " + str(final["score"]) + "/100</div>"
+        '<p style="color:#475569;margin:16px 0 4px">' + html.escape(mail["name"]) + " &lt;" + html.escape(mail["address"]) + "&gt;</p>"
+        '<p style="font-weight:700;margin:0 0 14px">' + html.escape(mail["subject"]) + "</p>"
+        '<p style="line-height:1.6">' + html.escape(final["explanation"]) + "</p>"
+        '<ul style="line-height:1.7">' + reason_items + "</ul>"
+        '<div style="background:#f1f5f9;border-radius:10px;padding:12px 16px;margin-top:12px">'
+        '<ul style="margin:0;line-height:1.7">' + advice_items + "</ul></div>"
+        '<p style="color:#94a3b8;font-size:12px;margin-top:18px;white-space:pre-wrap">' + html.escape(preview) + "</p>"
+        "</div></div>"
+    )
+    report.add_alternative(page, subtype="html")
+    return report
+
+
+def check_inbox(address, password, report_to="", lang="ar", limit=10):
+    if not report_to:
+        report_to = address
+    imap = imaplib.IMAP4_SSL("imap.gmail.com")
+    imap.login(address, password)
+    imap.select("INBOX")
+    status, data = imap.uid("SEARCH", "X-GM-RAW", '"' + SEARCH + '"')
+    uids = data[0].split()[-limit:]
+
+    checked = []
+    if len(uids) > 0:
+        smtp = smtplib.SMTP_SSL("smtp.gmail.com", 465)
+        smtp.login(address, password)
+        for uid in uids:
+            status, parts = imap.uid("FETCH", uid, "(BODY.PEEK[])")
+            mail = read_email(parts[0][1])
+            imap.uid("STORE", uid, "+X-GM-LABELS", CHECKED_LABEL)
+            if REPORT_TAG in mail["subject"]:
+                continue
+            result = check_email(mail, lang)
+            smtp.send_message(build_report(mail, result, report_to, address, lang))
+            checked.append({"subject": mail["subject"], "from": mail["address"],
+                            "score": result["final"]["score"], "level": result["final"]["level"]})
+        smtp.quit()
+    imap.logout()
+    return checked
+
+
+def main():
+    address = get_secret("GMAIL_ADDRESS")
+    password = get_secret("GMAIL_APP_PASSWORD")
+    if not address or not password:
+        print("Set GMAIL_ADDRESS and GMAIL_APP_PASSWORD first.")
+        return
+    report_to = get_secret("REPORT_TO") or address
+    lang = get_secret("REPORT_LANG") or "ar"
+    checked = check_inbox(address, password.replace(" ", ""), report_to, lang)
+    print("Checked", len(checked), "new emails")
+    for item in checked:
+        print(item["level"], item["score"], "-", item["from"])
+
+
+if __name__ == "__main__":
+    main()

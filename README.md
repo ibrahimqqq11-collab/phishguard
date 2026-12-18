@@ -106,6 +106,7 @@ graph.py          LangGraph pipeline (3 agents in parallel → decision)
 agents.py         the 4 agents + Gemini helper
 tools.py          rule-based checks: keywords, URLs, sender, masking
 brands.json       19 Egyptian & global brands with their official domains
+gmail_watch.py    checks new Gmail emails and sends a report for each one (runs on GitHub Actions)
 database.py       SQLite history, feedback and evaluation results (sensitive numbers masked)
 samples/          6 demo messages (2 safe, 2 suspicious, 2 high risk)
 tests/            unit tests, 3 test sets (40 + 20 + 30 messages), evaluate.py, results
@@ -127,6 +128,10 @@ docs/             screenshot, team Git guide, deployment guide, slides
 - No safe message was ever marked as a scam in any run.
 
 See [`tests/results_rules_only.txt`](tests/results_rules_only.txt), [`tests/results_holdout.txt`](tests/results_holdout.txt) and [`tests/results_holdout_2.txt`](tests/results_holdout_2.txt).
+
+## Gmail watch (optional)
+
+`gmail_watch.py` reads the emails received in the last day, runs them through the same 4 agents and sends a report email for each one (level, score, reasons, advice, card numbers masked). It runs every 10 minutes on GitHub Actions (`.github/workflows/gmail_watch.yml`) and can be turned on or off from the Actions page. Setup steps are in [DEPLOY.md](docs/DEPLOY.md).
 
 ## Guides
 - [Git guide for the team](docs/GIT_GUIDE.md)
