@@ -615,7 +615,7 @@ def gmail_tab():
     if not st.session_state.get("gmail_admin"):
         typed = st.text_input(T["gmail_login"], type="password", key="gmail_password")
         if st.button(T["gmail_enter"], type="primary"):
-            if hmac.compare_digest(typed, admin):
+            if hmac.compare_digest(typed.encode(), str(admin).encode()):
                 st.session_state.gmail_admin = True
                 st.rerun()
             else:
