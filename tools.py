@@ -263,11 +263,13 @@ def registered_domain(domain):
 
 
 def domain_age_days(domain):
-    if os.getenv("PHISHGUARD_OFFLINE") == "1" or is_ip_address(domain) or "." not in domain:
+    if is_ip_address(domain) or "." not in domain:
         return None
     name = registered_domain(domain)
     if name in domain_ages:
         return domain_ages[name]
+    if os.getenv("PHISHGUARD_OFFLINE") == "1":
+        return None
     age = None
     try:
         request = urllib.request.Request("https://rdap.org/domain/" + name,
