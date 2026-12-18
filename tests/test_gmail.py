@@ -53,3 +53,11 @@ def test_safe_email_report():
     assert result["final"]["level"] == "Safe"
     report = build_report(mail, result, "me@gmail.com", "me@gmail.com", "ar")
     assert "آمنة" in report.get_body(("html",)).get_content()
+
+
+def test_subject_with_line_breaks():
+    raw = b"From: Bank <a@b.com>\r\nSubject: Your account\r\n has been locked\r\n\r\nhello"
+    mail = read_email(raw)
+    assert mail["subject"] == "Your account has been locked"
+    result = check_email(mail, "ar")
+    build_report(mail, result, "me@gmail.com", "me@gmail.com", "ar")

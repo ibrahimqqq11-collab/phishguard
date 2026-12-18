@@ -65,6 +65,8 @@ def read_email(raw):
     name, address = parseaddr(decode_text(message.get("From")))
     subject = decode_text(message.get("Subject"))
     body = get_body(message)
+    name = " ".join(name.split())
+    subject = " ".join(subject.split())
     return {"name": name, "address": address, "subject": subject, "body": body}
 
 
@@ -160,11 +162,16 @@ def check_inbox(address, password, report_to="", lang="ar", limit=10):
         for uid in uids:
             status, parts = imap.uid("FETCH", uid, "(BODY.PEEK[])")
             mail = read_email(parts[0][1])
-            imap.uid("STORE", uid, "+X-GM-LABELS", CHECKED_LABEL)
             if REPORT_TAG in mail["subject"]:
+                imap.uid("STORE", uid, "+X-GM-LABELS", CHECKED_LABEL)
                 continue
-            result = check_email(mail, lang)
-            smtp.send_message(build_report(mail, result, report_to, address, lang))
+            try:
+                result = check_email(mail, lang)
+                smtp.send_message(build_report(mail, result, report_to, address, lang))
+            except Exception as error:
+                print("Could not check one email:", str(error)[:200])
+                continue
+            imap.uid("STORE", uid, "+X-GM-LABELS", CHECKED_LABEL)
             checked.append({"subject": mail["subject"], "from": mail["address"],
                             "score": result["final"]["score"], "level": result["final"]["level"]})
         smtp.quit()
