@@ -47,6 +47,8 @@ CSS = """
   .stTextArea textarea, .stTextInput input, [data-baseweb="select"] > div, [data-testid="stFileUploaderDropzone"] {
       background: var(--soft) !important; color: var(--text) !important; border-color: var(--border) !important;
       border-radius: 12px; }
+  [data-baseweb="textarea"], [data-baseweb="input"], [data-baseweb="base-input"] {
+      background: var(--soft) !important; border-color: var(--border) !important; }
   .stTextArea textarea::placeholder, .stTextInput input::placeholder { color: var(--muted) !important; }
   [data-baseweb="popover"] li { background: var(--card); color: var(--text); }
   .stButton button, .stDownloadButton button { background: var(--soft); color: var(--text); border-color: var(--border); }
