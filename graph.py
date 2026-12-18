@@ -9,6 +9,8 @@ from tools import extract_urls
 class State(TypedDict, total=False):
     text: str
     sender: str
+    lang: str
+    explain: bool
     message_result: dict
     url_result: dict
     sender_result: dict
@@ -40,5 +42,5 @@ def build_graph():
 GRAPH = build_graph()
 
 
-def analyze(text, sender=""):
-    return GRAPH.invoke({"text": text, "sender": sender})
+def analyze(text, sender="", lang="ar", explain=True):
+    return GRAPH.invoke({"text": text, "sender": sender, "lang": lang, "explain": explain})

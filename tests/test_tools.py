@@ -72,3 +72,14 @@ def test_old_domain_adds_nothing():
     tools.domain_ages["oldfamilysite.net"] = 4000
     score, reasons = tools.check_url("https://oldfamilysite.net")
     assert score == 0
+
+
+def test_english_translation():
+    from texts import translate_reason
+    assert translate_reason("بيستعجلك وبيضغط عليك عشان تتصرف بسرعة", "en") == "Pushes you to act fast"
+    assert translate_reason("بيستعجلك وبيضغط عليك عشان تتصرف بسرعة", "ar") == "بيستعجلك وبيضغط عليك عشان تتصرف بسرعة"
+
+
+def test_real_otp_message_is_not_flagged():
+    score, reasons = message_signals("كود التحقق الخاص بك هو 482913. لا تشارك هذا الكود مع أي شخص.")
+    assert score < 40

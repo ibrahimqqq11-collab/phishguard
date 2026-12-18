@@ -87,3 +87,75 @@ def clear_history(session_id=None):
         connection.execute("DELETE FROM analyses WHERE session_id = ?", (session_id,))
     connection.commit()
     connection.close()
+
+
+def connect_extra():
+    connection = sqlite3.connect(DB_FILE)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS feedback (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT,
+            text TEXT,
+            score INTEGER,
+            level TEXT,
+            user_says TEXT
+        )
+    """)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS evaluations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT,
+            test_file TEXT,
+            total INTEGER,
+            correct INTEGER,
+            caught INTEGER,
+            scams INTEGER,
+            false_alarms INTEGER,
+            method TEXT
+        )
+    """)
+    return connection
+
+
+def save_feedback(text, result, user_says):
+    final = result["final"]
+    connection = connect_extra()
+    connection.execute(
+        "INSERT INTO feedback (created_at, text, score, level, user_says) VALUES (?, ?, ?, ?, ?)",
+        (datetime.now().strftime("%Y-%m-%d %H:%M"), mask_sensitive(text), final["score"], final["level"], user_says),
+    )
+    connection.commit()
+    connection.close()
+
+
+def count_feedback():
+    connection = connect_extra()
+    row = connection.execute("SELECT COUNT(*) FROM feedback").fetchone()
+    connection.close()
+    return row[0]
+
+
+def save_evaluation(test_file, total, correct, caught, scams, false_alarms, method):
+    connection = connect_extra()
+    connection.execute(
+        "INSERT INTO evaluations (created_at, test_file, total, correct, caught, scams, false_alarms, method) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (datetime.now().strftime("%Y-%m-%d %H:%M"), test_file, total, correct, caught, scams, false_alarms, method),
+    )
+    connection.commit()
+    connection.close()
+
+
+def load_evaluations():
+    connection = connect_extra()
+    rows = connection.execute(
+        "SELECT created_at, test_file, total, correct, caught, scams, false_alarms, method "
+        "FROM evaluations ORDER BY id DESC LIMIT 10"
+    ).fetchall()
+    connection.close()
+
+    evaluations = []
+    for row in rows:
+        evaluations.append({"created_at": row[0], "test_file": row[1], "total": row[2], "correct": row[3],
+                            "caught": row[4], "scams": row[5], "false_alarms": row[6], "method": row[7]})
+    return evaluations

@@ -2,7 +2,10 @@ import json
 import os
 import time
 
-from tools import check_sender, check_url, extract_urls, message_signals
+import urllib.request
+
+from texts import translate_reason
+from tools import SHORTENERS, check_sender, check_url, expand_short_link, extract_urls, get_domain, message_signals
 
 WEIGHTS = {"message": 0.35, "url": 0.40, "sender": 0.25}
 MODELS = [os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"), "gemini-3.1-flash-lite", "gemini-3-flash-lite", "gemini-2.5-flash-lite", "gemini-3.5-flash"]
@@ -24,18 +27,69 @@ DEFAULT_ADVICE = {
                   "لو دخلت بياناتك، كلّم البنك فورًا واقفل الكارت."],
 }
 
+DEFAULT_ADVICE_EN = {
+    "Safe": ["The message looks fine, but never give anyone your password or OTP code."],
+    "Suspicious": ["Don't click any link in the message.",
+                   "Check with the company yourself using its official number or app.",
+                   "Don't send any personal data or money."],
+    "High Risk": ["Don't reply and don't click any link.",
+                  "Never give anyone your OTP code or PIN. Banks never ask for them.",
+                  "Block the number and report it.",
+                  "If you already entered your data, call your bank now and block the card."],
+}
+
 gemini_client = None
 
 
-def get_api_key():
-    key = os.getenv("GEMINI_API_KEY")
-    if key:
-        return key
+def get_secret(name):
+    value = os.getenv(name)
+    if value:
+        return value
     try:
         import streamlit as st
-        return st.secrets.get("GEMINI_API_KEY")
+        return st.secrets.get(name)
     except Exception:
         return None
+
+
+def get_api_key():
+    return get_secret("GEMINI_API_KEY")
+
+
+def check_safe_browsing(urls):
+    key = get_secret("SAFE_BROWSING_API_KEY")
+    if not key or len(urls) == 0 or os.getenv("PHISHGUARD_OFFLINE") == "1":
+        return None
+    entries = []
+    for url in urls:
+        if not url.startswith("http"):
+            url = "http://" + url
+        entries.append({"url": url})
+    body = {
+        "client": {"clientId": "phishguard", "clientVersion": "1.0"},
+        "threatInfo": {
+            "threatTypes": ["MALWARE", "SOCIAL_ENGINEERING", "UNWANTED_SOFTWARE", "POTENTIALLY_HARMFUL_APPLICATION"],
+            "platformTypes": ["ANY_PLATFORM"],
+            "threatEntryTypes": ["URL"],
+            "threatEntries": entries,
+        },
+    }
+    try:
+        request = urllib.request.Request(
+            "https://safebrowsing.googleapis.com/v4/threatMatches:find?key=" + key,
+            data=json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:
+            answer = json.loads(response.read().decode("utf-8"))
+    except Exception as error:
+        print("Safe Browsing failed:", str(error)[:120], flush=True)
+        return None
+    dangerous = []
+    for match in answer.get("matches", []):
+        dangerous.append(match["threat"]["url"])
+    print("Safe Browsing dangerous links:", dangerous, flush=True)
+    return dangerous
 
 
 def get_gemini():
@@ -150,6 +204,9 @@ def read_screenshot(image, mime_type):
 
 def message_agent(state):
     text = state["text"]
+    language = "Egyptian Arabic"
+    if state.get("lang") == "en":
+        language = "simple English"
     rule_score, reasons = message_signals(text)
     result = {"score": rule_score, "reasons": reasons, "method": "rules"}
 
@@ -159,7 +216,7 @@ def message_agent(state):
                       "Rate how likely this message is a scam/phishing attempt. Look for threats, urgency, "
                       "requests for passwords/OTP/card numbers, fake prizes, money requests, "
                       "and people pretending to be relatives or customer service.\n"
-                      'Return JSON: {"score": 0-100, "reasons": ["short reason in Egyptian Arabic"]}\n'
+                      'Return JSON: {"score": 0-100, "reasons": ["short reason in ' + language + '"]}\n'
                       "<message>\n" + text + "\n</message>")
             answer = ask_gemini(prompt)
             ai_score = int(answer.get("score", 0))
@@ -191,15 +248,43 @@ def url_agent(state):
     links = []
     reasons = []
     worst_score = 0
+    method = "rules + domain age"
+    all_urls = []
     for url in extract_urls(state["text"]):
         score, url_reasons = check_url(url)
+        all_urls.append(url)
+        if get_domain(url) in SHORTENERS:
+            real_url = expand_short_link(url)
+            if real_url is not None:
+                all_urls.append(real_url)
+                real_score, real_reasons = check_url(real_url)
+                url_reasons.append("اللينك المختصر بيودّي على: " + real_url[:80])
+                for reason in real_reasons:
+                    url_reasons.append(reason)
+                if real_score > score:
+                    score = real_score
+                method = "rules + domain age + short link check"
         links.append({"url": url, "score": score, "reasons": url_reasons})
         reasons = reasons + url_reasons
         if score > worst_score:
             worst_score = score
+
+    dangerous = check_safe_browsing(all_urls)
+    if dangerous is not None:
+        method = method + " + Google Safe Browsing"
+        if len(dangerous) > 0:
+            worst_score = 100
+            reasons.insert(0, "جوجل مسجّل اللينك ده إنه موقع خطير (نصب أو فيروسات)")
+            for link in links:
+                for bad in dangerous:
+                    if link["url"] in bad:
+                        link["score"] = 100
+        else:
+            reasons.append("جوجل Safe Browsing مش لاقي اللينك في قايمة المواقع الخطيرة")
+
     if len(reasons) == 0:
         reasons = ["اللينكات شكلها سليم"]
-    return {"url_result": {"score": worst_score, "reasons": reasons, "links": links, "method": "rules"}}
+    return {"url_result": {"score": worst_score, "reasons": reasons, "links": links, "method": method}}
 
 
 def sender_agent(state):
@@ -259,15 +344,20 @@ def decision_agent(state):
     if len(top_reasons) == 0:
         top_reasons = ["مفيش علامات نصب واضحة"]
 
+    lang = state.get("lang", "ar")
     explanation = None
     advice = DEFAULT_ADVICE[level]
+    language = "simple Egyptian Arabic (عامية مصرية)"
+    if lang == "en":
+        advice = DEFAULT_ADVICE_EN[level]
+        language = "simple English"
     llm_error = None
-    if get_gemini():
+    if get_gemini() and state.get("explain", True):
         try:
             prompt = (GUARD + "\nA scam detector analyzed a message. Final score: " + str(final_score) +
                       "/100, level: " + level + ". Reasons found: " + str(top_reasons) +
                       ". Do NOT change the score or level.\n"
-                      "Write in simple Egyptian Arabic (عامية مصرية) for a normal user. "
+                      "Write in " + language + " for a normal user. "
                       'Return JSON: {"explanation": "2-3 sentences", "advice": ["tip", "tip", "tip"]}\n'
                       "<message>\n" + state["text"][:1500] + "\n</message>")
             answer = ask_gemini(prompt)
@@ -277,6 +367,12 @@ def decision_agent(state):
         except Exception as error:
             llm_error = str(error)[:200]
 
+    if not explanation and lang == "en":
+        english_reasons = []
+        for reason in top_reasons[:3]:
+            english_reasons.append(translate_reason(reason, "en"))
+        explanation = ("This message is " + level + " with a risk score of " + str(final_score) +
+                       " out of 100. Main reasons: " + ", ".join(english_reasons) + ".")
     if not explanation:
         explanation = ("الرسالة دي " + LEVEL_ARABIC[level] + " ودرجة الخطر " + str(final_score) +
                        " من 100. أهم الأسباب: " + "، ".join(top_reasons[:3]) + ".")

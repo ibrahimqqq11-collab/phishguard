@@ -15,5 +15,8 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt pytest
       - run: python -m pytest -q tests
+        env:
+          PHISHGUARD_OFFLINE: "1"
       - run: python tests/evaluate.py
       - run: python tests/evaluate.py tests/holdout_set.json
+      - run: python tests/evaluate.py tests/holdout_set_2.json

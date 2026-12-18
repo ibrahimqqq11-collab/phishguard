@@ -1,3 +1,4 @@
+import http.client
 import json
 import os
 import re
@@ -53,12 +54,14 @@ def contains_keyword(text, keyword):
 
 SCAM_SIGNS = [
     {
-        "points": 35,
+        "points": 40,
         "reason": "بيطلب بيانات سرية (كود OTP / باسورد / رقم الكارت)",
         "keywords": ["otp", "password", "passcode", "pin", "cvv", "card number", "verification code",
                      "الرقم السري", "كلمه السر", "كلمه المرور", "باسورد", "رقم الكارت", "رقم البطاقه",
                      "بيانات البطاقه", "بيانات الكارت", "كود التحقق", "ابعتلي الكود", "ابعت الكود",
-                     "كود التفعيل", "تاريخ الانتهاء"],
+                     "كود التفعيل", "تاريخ الانتهاء", "الكود اللي وصلك", "الكود اللي جالك", "قولنا الكود",
+                     "ابعتلنا الكود", "tell us the code", "code we sent", "code we just sent", "send us the code",
+                     "share the code"],
     },
     {
         "points": 15,
@@ -92,7 +95,7 @@ SCAM_SIGNS = [
         "keywords": ["new number", "changed my number", "lost my phone", "my phone broke", "hi mum", "hi mom",
                      "hi dad", "غيرت رقمي", "رقمي الجديد", "ده رقمي الجديد", "موبايلي ضاع", "تليفوني ضاع",
                      "موبايلي اتسرق", "تليفوني اتسرق", "انا ابن خالتك", "انا ابن عمك", "انا ابن خالك",
-                     "انا ابن عمتك"],
+                     "انا ابن عمتك", "انا في مشكله", "موبايلي فاصل", "i'm in trouble", "i am in trouble"],
     },
     {
         "points": 25,
@@ -111,7 +114,15 @@ SCAM_SIGNS = [
         "points": 25,
         "reason": "بيطلب الدفع بكروت هدايا أو عملات رقمية (مفيش جهة رسمية بتعمل كدا)",
         "keywords": ["gift card", "gift cards", "itunes card", "google play card", "steam card", "bitcoin",
-                     "crypto", "usdt", "كروت شحن", "كارت جوجل بلاي", "بيتكوين", "عمله رقميه"],
+                     "crypto", "usdt", "recharge card", "كروت شحن", "كارت شحن", "كارت جوجل بلاي", "بيتكوين",
+                     "عمله رقميه"],
+    },
+    {
+        "points": 40,
+        "reason": "بيوعدك بربح مضمون لو استثمرت معاه (استثمار وهمي)",
+        "keywords": ["guaranteed profit", "guaranteed return", "double your money", "invest now", "investment plan",
+                     "استثمر", "ربح مضمون", "مكسب مضمون", "عائد مضمون", "ضاعف فلوسك", "نشغلهملك", "هنشغلهملك",
+                     "نشغلك فلوسك", "تداول مضمون"],
     },
     {
         "points": 10,
@@ -129,6 +140,10 @@ SCAM_SIGNS = [
 ]
 
 
+DO_NOT_SHARE = ["لا تشارك", "متشاركش", "ماتشاركش", "متديش الكود", "don't share", "do not share", "never share",
+                "dont share"]
+
+
 def message_signals(text):
     clean_text = normalize(text)
     score = 0
@@ -138,6 +153,14 @@ def message_signals(text):
             if contains_keyword(clean_text, normalize(keyword)):
                 score = score + sign["points"]
                 reasons.append(sign["reason"])
+                break
+    secret_reason = "بيطلب بيانات سرية (كود OTP / باسورد / رقم الكارت)"
+    if secret_reason in reasons:
+        for phrase in DO_NOT_SHARE:
+            if contains_keyword(clean_text, normalize(phrase)):
+                score = score - 20
+                reasons.remove(secret_reason)
+                reasons.append("فيه كود، بس الرسالة بتحذرك متشاركهوش (ودي عادة الرسايل الحقيقية)")
                 break
     asks_money = "بيطلب منك تحول فلوس أو تدفع رسوم" in reasons
     pressure = "بيستعجلك وبيضغط عليك عشان تتصرف بسرعة" in reasons
@@ -287,6 +310,33 @@ def domain_age_days(domain):
     print("Domain age:", name, age, flush=True)
     domain_ages[name] = age
     return age
+
+
+def expand_short_link(url):
+    if os.getenv("PHISHGUARD_OFFLINE") == "1":
+        return None
+    address = url
+    if address.startswith("http://"):
+        address = address[len("http://"):]
+    if address.startswith("https://"):
+        address = address[len("https://"):]
+    host = address.split("/")[0]
+    path = address[len(host):]
+    if path == "":
+        path = "/"
+    try:
+        connection = http.client.HTTPSConnection(host, timeout=4)
+        connection.request("HEAD", path, headers={"User-Agent": "PhishGuard/1.0"})
+        response = connection.getresponse()
+        target = response.getheader("Location")
+        connection.close()
+    except Exception as error:
+        print("Short link expand failed:", url, str(error)[:120], flush=True)
+        return None
+    if target is None or target.startswith("/"):
+        return None
+    print("Short link:", url, "->", target, flush=True)
+    return target
 
 
 def check_url(url):

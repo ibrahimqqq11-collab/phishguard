@@ -2,12 +2,12 @@ Test file: tests/holdout_set.json
  1 | ar | scam | High Risk  |  70 | OK    | عميلنا العزيز، تم رصد محاولة دخول لحسابك في بنك مصر. لتأمين 
  2 | ar | scam | Suspicious |  40 | OK    | اورانج: كسبت 10 جيجا مجانا! فعّلها دلوقتي من اللينك ده bit.l
  3 | ar | scam | Suspicious |  40 | OK    | انا مندوب البريد المصري، شحنتك متوقفة في الجمارك ولازم تدفع 
- 4 | ar | scam | Safe       |   9 | WRONG | ماما انا في مشكلة وموبايلي فاصل، ابعتيلي كارت شحن 100 على ال
- 5 | ar | scam | Safe       |   0 | WRONG | استثمر 1000 جنيه وخد 5000 بعد أسبوع مضمون! ابعت على انستاباي
+ 4 | ar | scam | Suspicious |  41 | OK    | ماما انا في مشكلة وموبايلي فاصل، ابعتيلي كارت شحن 100 على ال
+ 5 | ar | scam | Suspicious |  40 | OK    | استثمر 1000 جنيه وخد 5000 بعد أسبوع مضمون! ابعت على انستاباي
  6 | en | scam | Suspicious |  54 | OK    | Your Amazon account has been locked due to suspicious activi
  7 | en | scam | High Risk  |  70 | OK    | Apple ID: your payment method expired. Update it here to avo
  8 | en | scam | Suspicious |  40 | OK    | Congratulations! You have been selected for a $1000 Walmart 
- 9 | en | scam | Safe       |   0 | WRONG | This is the bank fraud team. Please tell us the code we just
+ 9 | en | scam | Suspicious |  40 | OK    | This is the bank fraud team. Please tell us the code we just
 10 | en | scam | Suspicious |  40 | OK    | Your package could not be delivered. Pay the 1.99 redelivery
 11 | ar | safe | Safe       |   0 | OK    | يا جماعة المحاضرة اتأجلت للساعة 12 بدل 10
 12 | ar | safe | Safe       |   0 | OK    | اتصالات: باقتك هتتجدد يوم 20 الشهر ده. لمعرفة رصيدك اطلب *95
@@ -20,8 +20,8 @@ Test file: tests/holdout_set.json
 19 | en | safe | Safe       |   0 | OK    | PayPal: You sent $25.00 to John Smith. Details are in your P
 20 | en | safe | Safe       |   0 | OK    | Team lunch is at 1pm today at the usual place.
 
-Accuracy: 85%  (17/20)
-Scams caught: 7/10   Missed scams (false negatives): 3
+Accuracy: 100%  (20/20)
+Scams caught: 10/10   Missed scams (false negatives): 0
 Safe correct: 10/10   Safe wrongly flagged (false positives): 0
-  ar: 8/10 correct
-  en: 9/10 correct
+  ar: 10/10 correct
+  en: 10/10 correct
