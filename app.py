@@ -1,6 +1,7 @@
 import json
 import os
 import time
+import urllib.parse
 import uuid
 
 import streamlit as st
@@ -30,52 +31,102 @@ CSS = """
   .stApp, .stMarkdown, .stTextArea textarea, .stTextInput input, label, p, li, h1, h2, h3, h4,
   .stTabs [data-baseweb="tab-list"], .stAlert, .stExpander { direction: {{DIR}}; text-align: {{ALIGN}}; }
   #MainMenu, footer { visibility: hidden; }
-  .block-container { padding-top: 3.6rem; max-width: 820px; }
-  .hero { background: linear-gradient(135deg, #0d47a1 0%, #1565c0 55%, #00897b 100%);
-          border-radius: 18px; padding: 26px 28px; color: white; margin-bottom: 18px;
-          box-shadow: 0 8px 24px rgba(13, 71, 161, .25); }
-  .hero h1 { color: white; margin: 0; font-size: 2.1rem; font-weight: 800; }
-  .hero p { color: #e3f2fd; margin: 6px 0 14px; font-size: 1.05rem; }
-  .badge { display: inline-block; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3);
-           border-radius: 999px; padding: 3px 12px; margin-block: 0 6px; margin-inline: 0 6px; font-size: .85rem; color: white; }
-  .result-card { border-radius: 18px; padding: 22px; margin: 14px 0; display: flex; gap: 22px;
-                 align-items: center; direction: {{DIR}}; border: 1px solid #e6e9ef; background: #fff;
-                 box-shadow: 0 4px 18px rgba(0,0,0,.06); }
+  header[data-testid="stHeader"] { background: transparent; }
+  .stApp { background-color: #eef2f7; background-image: url("{{BG}}"); background-size: cover;
+           background-position: center; background-attachment: fixed; }
+  .block-container { max-width: 820px; margin-top: 2.2rem; margin-bottom: 2.5rem; padding: 2rem 2.2rem 2.4rem;
+                     background: #ffffff; border-radius: 22px; border: 1px solid #e3e8ef;
+                     box-shadow: 0 18px 50px rgba(14, 42, 71, .10); }
+  .top { display: flex; align-items: center; gap: 16px; direction: {{DIR}}; margin: 4px 0 18px; }
+  .logo { width: 56px; min-width: 56px; height: 56px; border-radius: 16px; background: #0e2a47;
+          display: flex; align-items: center; justify-content: center; }
+  .top h1 { color: #0e2a47; margin: 0; padding: 0; font-size: 2rem; font-weight: 800; line-height: 1.2; }
+  .top p { color: #5b6b7d; margin: 2px 0 0; font-size: 1rem; }
+  .stTabs [data-baseweb="tab-list"] { gap: 6px; border-bottom: 1px solid #e3e8ef; }
+  .stTabs [data-baseweb="tab"] { font-weight: 700; color: #5b6b7d; padding: 8px 12px; }
+  .stTabs [aria-selected="true"] { color: #0e2a47; }
+  .stTabs [data-baseweb="tab-highlight"] { background-color: #0e2a47; }
+  .stButton button[kind="primary"] { background: #0e2a47; border-color: #0e2a47; font-weight: 700; }
+  .stButton button[kind="primary"]:hover { background: #17406b; border-color: #17406b; }
+  .stTextArea textarea, .stTextInput input { border-radius: 12px; }
+  .result-card { border-radius: 18px; padding: 22px; margin: 16px 0; display: flex; gap: 22px;
+                 align-items: center; direction: {{DIR}}; border: 1px solid #e3e8ef; background: #fff;
+                 animation: rise .45s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   .gauge { width: 132px; min-width: 132px; height: 132px; border-radius: 50%; display: flex;
            align-items: center; justify-content: center; }
-  .gauge-inner { width: 102px; height: 102px; border-radius: 50%; background: white; display: flex;
+  .gauge-inner { width: 104px; height: 104px; border-radius: 50%; background: white; display: flex;
                  flex-direction: column; align-items: center; justify-content: center; }
   .gauge-score { font-size: 2.1rem; font-weight: 800; line-height: 1; }
-  .gauge-max { font-size: .8rem; color: #78909c; }
-  .level-title { font-size: 1.6rem; font-weight: 800; margin: 0 0 4px; }
-  .level-sub { color: #546e7a; margin: 0; font-size: .98rem; line-height: 1.7; }
-  .agent-card { border: 1px solid #e6e9ef; border-radius: 14px; padding: 14px; background: #fafbfd;
+  .gauge-max { font-size: .8rem; color: #7a8899; }
+  .level-title { font-size: 1.55rem; font-weight: 800; margin: 0 0 4px; }
+  .level-sub { color: #5b6b7d; margin: 0; font-size: .98rem; line-height: 1.7; }
+  .agent-card { border: 1px solid #e3e8ef; border-radius: 14px; padding: 14px; background: #f8fafc;
                 direction: {{DIR}}; text-align: {{ALIGN}}; min-height: 128px; }
-  .agent-name { font-weight: 700; font-size: .95rem; margin-bottom: 6px; color: #263238; }
+  .agent-name { font-weight: 700; font-size: .95rem; margin-bottom: 6px; color: #0e2a47; }
   .agent-score { font-size: 1.5rem; font-weight: 800; }
-  .agent-meta { color: #78909c; font-size: .8rem; }
-  .bar { height: 7px; border-radius: 99px; background: #e6e9ef; margin: 8px 0 6px; overflow: hidden; }
-  .bar-fill { height: 100%; border-radius: 99px; }
-  .reason { background: #fff3e0; border-inline-start: 4px solid #ef6c00; border-radius: 8px; padding: 8px 12px;
-            margin: 6px 0; direction: {{DIR}}; text-align: {{ALIGN}}; color: #4e342e; }
-  .reason.safe { background: #e8f5e9; border-inline-start-color: #2e7d32; color: #1b5e20; }
-  .tip { background: #e3f2fd; border-radius: 8px; padding: 8px 12px; margin: 6px 0; direction: {{DIR}};
-         text-align: {{ALIGN}}; color: #0d47a1; }
-  .section-title { font-weight: 800; font-size: 1.15rem; margin: 18px 0 6px; direction: {{DIR}}; text-align: {{ALIGN}}; }
-  .history-row { display: flex; gap: 10px; align-items: center; border-bottom: 1px solid #eef0f4;
+  .agent-meta { color: #7a8899; font-size: .8rem; }
+  .bar { height: 7px; border-radius: 99px; background: #e3e8ef; margin: 8px 0 6px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; animation: grow .8s ease-out; transform-origin: {{ALIGN}}; }
+  @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .reason { background: #fdf3e7; border-radius: 10px; padding: 9px 14px; margin: 6px 0;
+            direction: {{DIR}}; text-align: {{ALIGN}}; color: #5a3a1a; }
+  .reason.safe { background: #e9f6ee; color: #1d5b36; }
+  .tip { background: #eef4fb; border-radius: 10px; padding: 9px 14px; margin: 6px 0; direction: {{DIR}};
+         text-align: {{ALIGN}}; color: #0e2a47; }
+  .section-title { font-weight: 800; font-size: 1.1rem; margin: 20px 0 6px; color: #0e2a47;
+                   direction: {{DIR}}; text-align: {{ALIGN}}; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-inline-end: 8px; }
+  .history-row { display: flex; gap: 10px; align-items: center; border-bottom: 1px solid #eef1f5;
                  padding: 9px 2px; direction: {{DIR}}; }
   .pill { border-radius: 999px; color: white; padding: 2px 10px; font-size: .8rem; font-weight: 700;
           white-space: nowrap; }
-  .muted { color: #78909c; font-size: .82rem; white-space: nowrap; }
-  .footer { text-align: center; color: #90a4ae; font-size: .85rem; margin-top: 30px; direction: {{DIR}}; }
+  .muted { color: #7a8899; font-size: .82rem; white-space: nowrap; }
   code { direction: ltr; }
   @media (max-width: 640px) { .result-card { flex-direction: column; text-align: center; }
-                              .hero h1 { font-size: 1.6rem; } }
+                              .block-container { margin-top: 0; border-radius: 0; padding: 1.2rem; }
+                              .top h1 { font-size: 1.6rem; } }
 </style>
 """
 
+LOGO = ('<svg width="30" height="30" viewBox="0 0 24 24" fill="none">'
+        '<path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="#ffffff"/>'
+        '<path d="m8.5 12 2.5 2.5 4.5-5" stroke="#0e2a47" stroke-width="2" fill="none" '
+        'stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+
+def make_background():
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">'
+    lanes = [220, 450, 680]
+    colors = ["#3d7bc4", "#d64545", "#e9a23b"]
+    for i in range(3):
+        y = lanes[i]
+        left = "M -20 " + str(450 + (i - 1) * 60) + " C 120 " + str(450 + (i - 1) * 60) + " 180 " + str(y) + " 330 " + str(y)
+        right = "M 1270 " + str(y) + " C 1380 " + str(y) + " 1400 450 1470 450"
+        svg = svg + '<path d="' + left + '" stroke="#c9d4e2" stroke-width="2" fill="none"/>'
+        svg = svg + '<path d="' + right + '" stroke="#c9d4e2" stroke-width="2" fill="none"/>'
+        svg = svg + '<circle cx="330" cy="' + str(y) + '" r="16" fill="#ffffff" stroke="' + colors[i] + '" stroke-width="3"/>'
+        svg = svg + '<circle cx="1270" cy="' + str(y) + '" r="16" fill="#ffffff" stroke="' + colors[i] + '" stroke-width="3"/>'
+        for k in range(2):
+            begin = str(i * 1.3 + k * 3) + "s"
+            svg = svg + ('<circle r="6" fill="' + colors[i] + '"><animateMotion dur="6s" repeatCount="indefinite" begin="' +
+                         begin + '" path="' + left + '"/></circle>')
+            svg = svg + ('<circle r="6" fill="' + colors[i] + '"><animateMotion dur="6s" repeatCount="indefinite" begin="' +
+                         begin + '" path="' + right + '"/></circle>')
+    svg = svg + '<path d="M 1470 450 L 1620 450" stroke="#c9d4e2" stroke-width="2"/>'
+    svg = svg + '<circle cx="1470" cy="450" r="22" fill="#ffffff" stroke="#2e9e6a" stroke-width="3"/>'
+    svg = svg + '<circle cx="1470" cy="450" r="22" fill="none" stroke="#2e9e6a" stroke-width="2">'
+    svg = svg + '<animate attributeName="r" values="22;40" dur="3s" repeatCount="indefinite"/>'
+    svg = svg + '<animate attributeName="opacity" values="0.6;0" dur="3s" repeatCount="indefinite"/></circle>'
+    svg = svg + "</svg>"
+    return "data:image/svg+xml," + urllib.parse.quote(svg)
+
+
+def dot(color):
+    return '<span class="dot" style="background:' + color + '"></span>'
+
+
 COLORS = {"Safe": "#2e7d32", "Suspicious": "#ef8f00", "High Risk": "#c62828"}
-ICONS = {"Safe": "✅", "Suspicious": "⚠️", "High Risk": "🚨"}
 REPO_URL = "https://github.com/ibrahimqqq11-collab/phishguard"
 TEST_FILES = {
     "tests/test_set.json (40)": "tests/test_set.json",
@@ -96,7 +147,8 @@ if st.session_state.lang_choice == "English":
     LANG = "en"
 T = UI[LANG]
 
-st.markdown(CSS.replace("{{DIR}}", T["dir"]).replace("{{ALIGN}}", T["align"]), unsafe_allow_html=True)
+css = CSS.replace("{{DIR}}", T["dir"]).replace("{{ALIGN}}", T["align"]).replace("{{BG}}", make_background())
+st.markdown(css, unsafe_allow_html=True)
 
 
 def score_color(score):
@@ -184,8 +236,7 @@ def show_result_card(final):
         '<div class="gauge" style="background: conic-gradient(' + color + " " + str(final["score"]) +
         '%, #e6e9ef 0)"><div class="gauge-inner"><div class="gauge-score" style="color:' + color + '">' +
         str(final["score"]) + '</div><div class="gauge-max">' + T["of_100"] + '</div></div></div>'
-        '<div><p class="level-title" style="color:' + color + '">' + ICONS[final["level"]] + " " +
-        T["levels"][final["level"]] + english_label + "</p>"
+        '<div><p class="level-title" style="color:' + color + '">' + T["levels"][final["level"]] + english_label + "</p>"
         '<p class="level-sub">' + T["level_text"][final["level"]] + "</p></div></div>",
         unsafe_allow_html=True,
     )
@@ -382,16 +433,16 @@ def stats_tab():
     total = counts["Safe"] + counts["Suspicious"] + counts["High Risk"]
     col1, col2, col3, col4, col5 = st.columns(5)
     col1.metric(T["total"], total)
-    col2.metric("✅ " + T["levels"]["Safe"], counts["Safe"])
-    col3.metric("⚠️ " + T["levels"]["Suspicious"], counts["Suspicious"])
-    col4.metric("🚨 " + T["levels"]["High Risk"], counts["High Risk"])
+    col2.metric(T["levels"]["Safe"], counts["Safe"])
+    col3.metric(T["levels"]["Suspicious"], counts["Suspicious"])
+    col4.metric(T["levels"]["High Risk"], counts["High Risk"])
     col5.metric(T["reports"], count_feedback())
     if total > 0:
         for level in ["High Risk", "Suspicious", "Safe"]:
             percent = round(counts[level] / total * 100)
             st.markdown(
                 '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between">'
-                "<span>" + ICONS[level] + " " + T["levels"][level] + '</span><span class="muted">' +
+                "<span>" + dot(COLORS[level]) + T["levels"][level] + '</span><span class="muted">' +
                 str(percent) + "%</span></div>"
                 '<div class="bar"><div class="bar-fill" style="width:' + str(percent) + "%;background:" +
                 COLORS[level] + '"></div></div></div>',
@@ -434,17 +485,17 @@ ABOUT_AR = """
 
 | Agent | بيعمل إيه | الوزن |
 |---|---|---|
-| 🔍 نص الرسالة | بيدور على علامات النصب: استعجال، تهديد، جوايز، طلب OTP أو فلوس، انتحال شخصية، استثمار وهمي | 35% |
-| 🔗 اللينكات | بيفحص اللينك **من غير ما يفتحه**: IP، دومين شبه شركة معروفة، عمر الموقع، اللينك المختصر رايح فين، وقايمة جوجل للمواقع الخطيرة | 40% |
-| 👤 المرسل | بيقارن اسم الشركة اللي في الرسالة برقم أو إيميل المرسل | 25% |
-| ⚖️ القرار | بيحسب الدرجة النهائية، وGemini بيكتب الشرح والنصيحة | — |
+| نص الرسالة | بيدور على علامات النصب: استعجال، تهديد، جوايز، طلب OTP أو فلوس، انتحال شخصية، استثمار وهمي | 35% |
+| اللينكات | بيفحص اللينك **من غير ما يفتحه**: IP، دومين شبه شركة معروفة، عمر الموقع، اللينك المختصر رايح فين، وقايمة جوجل للمواقع الخطيرة | 40% |
+| المرسل | بيقارن اسم الشركة اللي في الرسالة برقم أو إيميل المرسل | 25% |
+| القرار | بيحسب الدرجة النهائية، وGemini بيكتب الشرح والنصيحة | — |
 
 لو مفيش لينك أو مفيش مرسل، الأوزان بتتوزع على الباقيين.
 
 #### الدرجات
-- **0 – 39** ✅ آمنة
-- **40 – 69** ⚠️ مشبوهة
-- **70 – 100** 🚨 خطر عالي
+- **0 – 39** آمنة
+- **40 – 69** مشبوهة
+- **70 – 100** خطر عالي
 
 #### الأمان والخصوصية
 - نص الرسالة بيتعامل على إنه **بيانات** مش أوامر، ولو الرسالة حاولت توجّه الذكاء الاصطناعي (زي "ignore previous instructions") ده بيتحسب علامة نصب.
@@ -463,17 +514,17 @@ The message goes to 3 agents at the same time, then the Decision Agent combines 
 
 | Agent | What it does | Weight |
 |---|---|---|
-| 🔍 Message text | Looks for scam signs: urgency, threats, prizes, OTP or money requests, impersonation, fake investments | 35% |
-| 🔗 Links | Checks links **without opening them**: IP addresses, look-alike brand domains, domain age, where a short link leads, and Google's list of dangerous sites | 40% |
-| 👤 Sender | Compares the company named in the message with the sender's number or email | 25% |
-| ⚖️ Decision | Computes the final score; Gemini writes the explanation and advice | — |
+| Message text | Looks for scam signs: urgency, threats, prizes, OTP or money requests, impersonation, fake investments | 35% |
+| Links | Checks links **without opening them**: IP addresses, look-alike brand domains, domain age, where a short link leads, and Google's list of dangerous sites | 40% |
+| Sender | Compares the company named in the message with the sender's number or email | 25% |
+| Decision | Computes the final score; Gemini writes the explanation and advice | — |
 
 If there is no link or no sender, the weights are shared between the other agents.
 
 #### Levels
-- **0 – 39** ✅ Safe
-- **40 – 69** ⚠️ Suspicious
-- **70 – 100** 🚨 High Risk
+- **0 – 39** Safe
+- **40 – 69** Suspicious
+- **70 – 100** High Risk
 
 #### Safety and privacy
 - The message is treated as **data**, not instructions. If it tries to give orders to the AI (like "ignore previous instructions"), that counts as a scam sign.
@@ -493,11 +544,8 @@ def about_tab():
     st.link_button(T["github"], REPO_URL, use_container_width=True)
 
 
-badges = ""
-for badge in T["badges"]:
-    badges = badges + '<span class="badge"><bdi>' + badge + "</bdi></span>"
-st.markdown('<div class="hero"><h1>🛡️ PhishGuard</h1><p>' + T["tagline"] + "</p>" + badges + "</div>",
-            unsafe_allow_html=True)
+st.markdown('<div class="top"><div class="logo">' + LOGO + '</div><div><h1>PhishGuard</h1><p>' +
+            T["tagline"] + "</p></div></div>", unsafe_allow_html=True)
 
 tab1, tab2, tab3, tab4 = st.tabs(T["tabs"])
 with tab1:
@@ -509,4 +557,3 @@ with tab3:
 with tab4:
     about_tab()
 
-st.markdown('<div class="footer">' + T["footer"] + "</div>", unsafe_allow_html=True)
