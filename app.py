@@ -61,6 +61,11 @@ CSS = """
   [data-testid="stLinkButton"] a p, .stLinkButton a p, .stDownloadButton button p { color: var(--text) !important; }
   [data-testid="stLinkButton"] a:hover, .stButton button:hover, .stDownloadButton button:hover {
       border-color: var(--primary) !important; }
+  .chart { display: flex; gap: 14px; align-items: flex-end; height: 170px; padding: 10px 4px; direction: ltr;
+           border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+  .chart-day { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; max-width: 70px; }
+  .chart-bar { width: 100%; display: flex; flex-direction: column; border-radius: 8px 8px 0 0; overflow: hidden;
+               animation: rise .6s ease-out; }
   blockquote { border-color: var(--border) !important; color: var(--muted); }
   input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
       -webkit-box-shadow: 0 0 0 1000px var(--soft) inset !important; -webkit-text-fill-color: var(--text) !important;
@@ -691,12 +696,26 @@ def show_gmail_chart(reports):
     col2.metric(T["levels"]["Safe"], sum(counts["Safe"]))
     col3.metric(T["levels"]["Suspicious"], sum(counts["Suspicious"]))
     col4.metric(T["levels"]["High Risk"], sum(counts["High Risk"]))
-    data = {"day": days}
-    for level in counts:
-        data[T["levels"][level]] = counts[level]
     st.caption(T["gmail_chart"])
-    st.bar_chart(data, x="day", y=[T["levels"]["Safe"], T["levels"]["Suspicious"], T["levels"]["High Risk"]],
-                 color=[COLORS["Safe"], COLORS["Suspicious"], COLORS["High Risk"]], height=220)
+    biggest = 1
+    for i in range(len(days)):
+        total = counts["Safe"][i] + counts["Suspicious"][i] + counts["High Risk"][i]
+        if total > biggest:
+            biggest = total
+    html = '<div class="chart">'
+    for i in range(len(days)):
+        column = ""
+        for level in ["High Risk", "Suspicious", "Safe"]:
+            if counts[level][i] > 0:
+                height = str(round(counts[level][i] / biggest * 130))
+                column = column + ('<div title="' + T["levels"][level] + ": " + str(counts[level][i]) +
+                                   '" style="height:' + height + "px;background:" + COLORS[level] + '"></div>')
+        html = html + ('<div class="chart-day"><div class="chart-bar">' + column + '</div><div class="muted">' +
+                       days[i] + "</div></div>")
+    html = html + "</div><div>"
+    for level in ["Safe", "Suspicious", "High Risk"]:
+        html = html + '<span style="margin-inline-end:16px">' + dot(COLORS[level]) + T["levels"][level] + "</span>"
+    st.markdown(html + "</div>", unsafe_allow_html=True)
 
 
 def gmail_tab():
