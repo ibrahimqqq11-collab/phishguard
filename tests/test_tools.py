@@ -52,3 +52,23 @@ def test_card_number_is_hidden():
     masked = mask_sensitive("رقم الكارت 4111 1111 1111 1234")
     assert "4111" not in masked
     assert "1234" in masked
+
+
+def test_registered_domain():
+    from tools import registered_domain
+    assert registered_domain("www.nbe.com.eg") == "nbe.com.eg"
+    assert registered_domain("login.secure-bank.xyz") == "secure-bank.xyz"
+
+
+def test_new_domain_is_risky():
+    import tools
+    tools.domain_ages["brand-new-offer.com"] = 5
+    score, reasons = tools.check_url("https://brand-new-offer.com")
+    assert score >= 40
+
+
+def test_old_domain_adds_nothing():
+    import tools
+    tools.domain_ages["oldfamilysite.net"] = 4000
+    score, reasons = tools.check_url("https://oldfamilysite.net")
+    assert score == 0

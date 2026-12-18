@@ -1,5 +1,8 @@
 import json
+import os
 import re
+import urllib.request
+from datetime import datetime, timezone
 
 with open("brands.json", encoding="utf-8") as f:
     BRANDS = json.load(f)
@@ -248,6 +251,39 @@ def is_ip_address(domain):
     return True
 
 
+SECOND_LEVEL = ["com", "net", "org", "gov", "edu", "co", "sci"]
+domain_ages = {}
+
+
+def registered_domain(domain):
+    parts = domain.split(".")
+    if len(parts) >= 3 and parts[-2] in SECOND_LEVEL and len(parts[-1]) == 2:
+        return ".".join(parts[-3:])
+    return ".".join(parts[-2:])
+
+
+def domain_age_days(domain):
+    if os.getenv("PHISHGUARD_OFFLINE") == "1" or is_ip_address(domain) or "." not in domain:
+        return None
+    name = registered_domain(domain)
+    if name in domain_ages:
+        return domain_ages[name]
+    age = None
+    try:
+        request = urllib.request.Request("https://rdap.org/domain/" + name,
+                                         headers={"Accept": "application/rdap+json"})
+        with urllib.request.urlopen(request, timeout=4) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        for event in data.get("events", []):
+            if event.get("eventAction") == "registration":
+                registered = datetime.fromisoformat(event["eventDate"].replace("Z", "+00:00"))
+                age = (datetime.now(timezone.utc) - registered).days
+    except Exception:
+        age = None
+    domain_ages[name] = age
+    return age
+
+
 def check_url(url):
     domain = get_domain(url)
     score = 0
@@ -287,6 +323,17 @@ def check_url(url):
     if url.lower().startswith("http://"):
         score = score + 5
         reasons.append("اللينك مش مؤمّن (http مش https)")
+
+    if domain not in SHORTENERS and not is_known_official_domain(domain):
+        age = domain_age_days(domain)
+        if age is not None and age < 30:
+            score = score + 40
+            reasons.append("الموقع متسجل من " + str(age) + " يوم بس (مواقع النصب بتبقى جديدة)")
+        elif age is not None and age < 180:
+            score = score + 25
+            reasons.append("الموقع جديد، متسجل من حوالي " + str(age // 30) + " شهور بس")
+        elif age is not None:
+            reasons.append("الموقع متسجل من " + str(age // 365) + " سنة، وده بيطمّن شوية")
 
     if score > 100:
         score = 100

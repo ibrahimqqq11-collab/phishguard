@@ -1,20 +1,275 @@
 [
-  {"name": "Vodafone", "keywords": ["vodafone", "فودافون"], "domains": ["vodafone.com.eg", "vodafone.com"], "sender_ids": ["vodafone"]},
-  {"name": "Orange", "keywords": ["orange", "اورنج"], "domains": ["orange.eg", "orange.com"], "sender_ids": ["orange"]},
-  {"name": "Etisalat (e&)", "keywords": ["etisalat", "اتصالات"], "domains": ["etisalat.eg", "eand.com.eg"], "sender_ids": ["etisalat", "e&"]},
-  {"name": "WE", "keywords": ["telecom egypt", "المصريه للاتصالات", "وي"], "domains": ["te.eg"], "sender_ids": ["we"]},
-  {"name": "National Bank of Egypt", "keywords": ["nbe", "البنك الاهلي", "الاهلي"], "domains": ["nbe.com.eg"], "sender_ids": ["nbe"]},
-  {"name": "Banque Misr", "keywords": ["banquemisr", "banque misr", "بنك مصر"], "domains": ["banquemisr.com"], "sender_ids": ["banquemisr", "bm"]},
-  {"name": "CIB", "keywords": ["cib", "التجاري الدولي"], "domains": ["cibeg.com"], "sender_ids": ["cib"]},
-  {"name": "InstaPay", "keywords": ["instapay", "انستاباي", "انستا باي"], "domains": ["instapay.eg", "ipn.eg"], "sender_ids": ["instapay"]},
-  {"name": "Fawry", "keywords": ["fawry", "فوري"], "domains": ["fawry.com"], "sender_ids": ["fawry"]},
-  {"name": "Egypt Post", "keywords": ["egypt post", "البريد المصري"], "domains": ["egyptpost.gov.eg", "egyptpost.org"], "sender_ids": ["egyptpost"]},
-  {"name": "Aramex", "keywords": ["aramex", "ارامكس"], "domains": ["aramex.com"], "sender_ids": ["aramex"]},
-  {"name": "PayPal", "keywords": ["paypal", "باي بال"], "domains": ["paypal.com"], "sender_ids": ["paypal"]},
-  {"name": "Amazon", "keywords": ["amazon", "امازون"], "domains": ["amazon.com", "amazon.eg"], "sender_ids": ["amazon"]},
-  {"name": "Apple", "keywords": ["apple", "icloud", "ابل"], "domains": ["apple.com", "icloud.com"], "sender_ids": ["apple"]},
-  {"name": "Google", "keywords": ["google", "gmail", "جوجل"], "domains": ["google.com", "gmail.com"], "sender_ids": ["google"]},
-  {"name": "Facebook", "keywords": ["facebook", "فيسبوك", "فيس بوك"], "domains": ["facebook.com", "fb.com", "meta.com"], "sender_ids": ["facebook"]},
-  {"name": "WhatsApp", "keywords": ["whatsapp", "واتساب", "واتس اب"], "domains": ["whatsapp.com"], "sender_ids": ["whatsapp"]},
-  {"name": "Netflix", "keywords": ["netflix", "نتفليكس"], "domains": ["netflix.com"], "sender_ids": ["netflix"]}
+ {
+  "name": "Vodafone",
+  "keywords": [
+   "vodafone",
+   "فودافون"
+  ],
+  "domains": [
+   "vodafone.com.eg",
+   "vodafone.com"
+  ],
+  "sender_ids": [
+   "vodafone"
+  ]
+ },
+ {
+  "name": "Orange",
+  "keywords": [
+   "orange",
+   "اورنج"
+  ],
+  "domains": [
+   "orange.eg",
+   "orange.com"
+  ],
+  "sender_ids": [
+   "orange"
+  ]
+ },
+ {
+  "name": "Etisalat (e&)",
+  "keywords": [
+   "etisalat",
+   "اتصالات"
+  ],
+  "domains": [
+   "etisalat.eg",
+   "eand.com.eg"
+  ],
+  "sender_ids": [
+   "etisalat",
+   "e&"
+  ]
+ },
+ {
+  "name": "WE",
+  "keywords": [
+   "telecom egypt",
+   "المصريه للاتصالات",
+   "وي"
+  ],
+  "domains": [
+   "te.eg"
+  ],
+  "sender_ids": [
+   "we"
+  ]
+ },
+ {
+  "name": "National Bank of Egypt",
+  "keywords": [
+   "nbe",
+   "البنك الاهلي",
+   "الاهلي"
+  ],
+  "domains": [
+   "nbe.com.eg"
+  ],
+  "sender_ids": [
+   "nbe"
+  ]
+ },
+ {
+  "name": "Banque Misr",
+  "keywords": [
+   "banquemisr",
+   "banque misr",
+   "بنك مصر"
+  ],
+  "domains": [
+   "banquemisr.com"
+  ],
+  "sender_ids": [
+   "banquemisr",
+   "bm"
+  ]
+ },
+ {
+  "name": "CIB",
+  "keywords": [
+   "cib",
+   "التجاري الدولي"
+  ],
+  "domains": [
+   "cibeg.com"
+  ],
+  "sender_ids": [
+   "cib"
+  ]
+ },
+ {
+  "name": "InstaPay",
+  "keywords": [
+   "instapay",
+   "انستاباي",
+   "انستا باي"
+  ],
+  "domains": [
+   "instapay.eg",
+   "ipn.eg"
+  ],
+  "sender_ids": [
+   "instapay"
+  ]
+ },
+ {
+  "name": "Fawry",
+  "keywords": [
+   "fawry",
+   "فوري"
+  ],
+  "domains": [
+   "fawry.com"
+  ],
+  "sender_ids": [
+   "fawry"
+  ]
+ },
+ {
+  "name": "Egypt Post",
+  "keywords": [
+   "egypt post",
+   "البريد المصري"
+  ],
+  "domains": [
+   "egyptpost.gov.eg",
+   "egyptpost.org"
+  ],
+  "sender_ids": [
+   "egyptpost"
+  ]
+ },
+ {
+  "name": "Aramex",
+  "keywords": [
+   "aramex",
+   "ارامكس"
+  ],
+  "domains": [
+   "aramex.com"
+  ],
+  "sender_ids": [
+   "aramex"
+  ]
+ },
+ {
+  "name": "PayPal",
+  "keywords": [
+   "paypal",
+   "باي بال"
+  ],
+  "domains": [
+   "paypal.com"
+  ],
+  "sender_ids": [
+   "paypal"
+  ]
+ },
+ {
+  "name": "Amazon",
+  "keywords": [
+   "amazon",
+   "امازون"
+  ],
+  "domains": [
+   "amazon.com",
+   "amazon.eg"
+  ],
+  "sender_ids": [
+   "amazon"
+  ]
+ },
+ {
+  "name": "Apple",
+  "keywords": [
+   "apple",
+   "icloud",
+   "ابل"
+  ],
+  "domains": [
+   "apple.com",
+   "icloud.com"
+  ],
+  "sender_ids": [
+   "apple"
+  ]
+ },
+ {
+  "name": "Google",
+  "keywords": [
+   "google",
+   "gmail",
+   "جوجل"
+  ],
+  "domains": [
+   "google.com",
+   "gmail.com"
+  ],
+  "sender_ids": [
+   "google"
+  ]
+ },
+ {
+  "name": "Facebook",
+  "keywords": [
+   "facebook",
+   "فيسبوك",
+   "فيس بوك"
+  ],
+  "domains": [
+   "facebook.com",
+   "fb.com",
+   "meta.com"
+  ],
+  "sender_ids": [
+   "facebook"
+  ]
+ },
+ {
+  "name": "WhatsApp",
+  "keywords": [
+   "whatsapp",
+   "واتساب",
+   "واتس اب"
+  ],
+  "domains": [
+   "whatsapp.com"
+  ],
+  "sender_ids": [
+   "whatsapp"
+  ]
+ },
+ {
+  "name": "Netflix",
+  "keywords": [
+   "netflix",
+   "نتفليكس"
+  ],
+  "domains": [
+   "netflix.com"
+  ],
+  "sender_ids": [
+   "netflix"
+  ]
+ },
+ {
+  "name": "NTRA",
+  "keywords": [
+   "ntra",
+   "الجهاز القومي لتنظيم الاتصالات",
+   "تنظيم الاتصالات",
+   "وزارة الاتصالات",
+   "واعي نت"
+  ],
+  "domains": [
+   "tra.gov.eg",
+   "mcit.gov.eg",
+   "wa3i.net"
+  ],
+  "sender_ids": [
+   "ntra",
+   "mcit"
+  ]
+ }
 ]
