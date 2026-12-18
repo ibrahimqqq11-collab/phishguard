@@ -272,10 +272,13 @@ def check_tab():
                 st.error("معرفتش أقرا الصورة دلوقتي (ممكن Gemini واقف أو وصلنا للحد المجاني). جرّب تاني أو "
                          "الصق النص.")
                 return
-            text = (text + "\n" + extracted.get("text", "")).strip()
+            if str(extracted.get("text", "")).strip() == "":
+                st.error("معرفتش ألاقي نص رسالة في الصورة. جرّب صورة أوضح أو الصق النص.")
+                return
+            text = (text + "\n" + str(extracted.get("text", ""))).strip()
             if sender == "":
-                sender = extracted.get("sender", "")
-            st.caption("النص اللي اتقرا من الصورة: " + extracted.get("text", "")[:300])
+                sender = str(extracted.get("sender", ""))
+            st.caption("النص اللي اتقرا من الصورة: " + str(extracted.get("text", ""))[:300])
 
         if text.strip() == "":
             st.warning("اكتب أو الصق رسالة الأول.")

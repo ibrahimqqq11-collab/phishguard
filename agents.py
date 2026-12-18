@@ -117,7 +117,12 @@ def ask_gemini(prompt, image=None, mime_type="image/png"):
                 response = client.models.generate_content(model=model, contents=contents, config=plain_config)
             working_model = model
             print("Gemini model used:", model, flush=True)
-            return json.loads(response.text)
+            answer = json.loads(response.text)
+            if isinstance(answer, list) and len(answer) > 0:
+                answer = answer[-1]
+            if not isinstance(answer, dict):
+                answer = {}
+            return answer
         except Exception as error:
             print("Gemini model failed:", model, str(error)[:120], flush=True)
             last_error = error
@@ -137,7 +142,8 @@ def ask_gemini(prompt, image=None, mime_type="image/png"):
 
 def read_screenshot(image, mime_type):
     prompt = (GUARD + "\nThis is a screenshot of an SMS, WhatsApp or email. "
-              'Return JSON: {"text": "the full message text exactly as written", '
+              "If the screenshot shows several messages, use only the newest one (the last one at the bottom). "
+              'Return ONE JSON object: {"text": "the full message text exactly as written", '
               '"sender": "sender name, number or email if visible, else empty"}')
     return ask_gemini(prompt, image, mime_type)
 
