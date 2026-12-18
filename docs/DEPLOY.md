@@ -20,9 +20,18 @@
    - **Secrets:** الصق السطر ده (بمفتاحك):
      ```toml
      GEMINI_API_KEY = "AIza...المفتاح بتاعك"
+     SAFE_BROWSING_API_KEY = "مفتاح Safe Browsing (اختياري)"
      ```
 5. دوس **Deploy** واستنى دقيقتين لحد ما المكتبات تتسطب.
 6. خد اللينك (مثلًا `https://phishguard-eg.streamlit.app`).
+
+## مفتاح Google Safe Browsing (اختياري)
+1. ادخل [Google Cloud Console](https://console.cloud.google.com) واعمل مشروع جديد.
+2. من **APIs & Services → Library** دوّر على **Safe Browsing API** ودوس **Enable**.
+3. من **Credentials → Create credentials → API key**، وفي **API restrictions** اختار **Safe Browsing API** بس.
+4. انسخ المفتاح وحطه في Secrets باسم `SAFE_BROWSING_API_KEY`.
+
+من غير المفتاح ده الموقع شغال عادي، بس مش هيسأل جوجل عن اللينكات.
 
 ## لو عايز تغيّر المفتاح بعدين
 من صفحة الـ app: **⋮ → Settings → Secrets**، عدّل، ودوس **Save**. الـ app هيعمل restart لوحده.

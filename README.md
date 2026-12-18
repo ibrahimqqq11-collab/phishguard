@@ -40,8 +40,8 @@ You get a risk level (Safe / Suspicious / High Risk), a score from 0 to 100, the
 
 | Agent | What it checks | How |
 |---|---|---|
-| **Message Agent** | threats, urgency, requests for password / OTP / card number / ID photo, fake prizes, money or gift-card requests, "I changed my number" impersonation, fake job fees, prompt-injection attempts | keyword rules (Arabic + English) averaged with a Gemini score |
-| **URL Agent** | IP instead of a domain, URL shorteners, suspicious TLDs (.xyz, .top…), words like *login / verify*, look-alike brand domains (`paypa1.com`, `vodafone-gift.com`) | pure Python, links are **never opened** |
+| **Message Agent** | threats, urgency, requests for password / OTP / card number / ID photo, fake prizes, money or recharge-card requests, "I changed my number" / "mum I'm in trouble" impersonation, fake "bank fraud team" asking for the code, fake investment with guaranteed profit, fake job fees, prompt-injection attempts | keyword rules (Arabic + English) averaged with a Gemini score |
+| **URL Agent** | IP instead of a domain, URL shorteners (expanded to show the real target), suspicious TLDs (.xyz, .top…), words like *login / verify*, look-alike brand domains (`paypa1.com`, `vodafone-gift.com`), **domain age** (a site registered in the last 30 days is a strong warning), **Google Safe Browsing** blacklist | pure Python + RDAP + Safe Browsing API, links are **never opened** |
 | **Sender Agent** | a sender that claims to be a company but doesn't match (bank from a normal mobile number, company from `@gmail.com`, look-alike email domains) | pure Python + `brands.json` |
 | **Decision Agent** | combines the 3 scores with fixed weights → level | 0–39 Safe · 40–69 Suspicious · 70–100 High Risk |
 
@@ -50,6 +50,17 @@ You get a risk level (Safe / Suspicious / High Risk), a score from 0 to 100, the
 - Safety floors: if any single agent scores ≥ 85 the result is at least *High Risk* (70); if any agent scores ≥ 40 the result is at least *Suspicious* (40). This stops one strong warning from being averaged away.
 - The LLM never changes the score. It only writes the explanation and advice.
 - Without a Gemini key (or if Gemini fails / hits the free-tier limit) everything still works using the rules only.
+
+**Website features**
+- Arabic / English toggle (the whole interface, reasons and advice switch language).
+- Upload a screenshot instead of pasting text (Gemini Vision reads it).
+- Download the report, private per-user history, and a **"Is the result wrong?"** feedback button.
+- Statistics tab with a **"Measure accuracy with Gemini"** button that runs a test set on the live site.
+
+**How links are checked without opening them**
+- Short links (bit.ly, cutt.ly…): only the redirect header is read, so we see where the link goes without loading the page.
+- Domain age: the registration date is read from the public RDAP registry (`rdap.org`).
+- Google Safe Browsing: the link is checked against Google's list of dangerous sites (optional key).
 
 **Safety**
 - The message is treated as *data*, never as instructions. Phrases like "ignore previous instructions" are counted as a strong scam sign.
@@ -68,6 +79,7 @@ python -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env        # Windows: copy .env.example .env
 # open .env and put your key:  GEMINI_API_KEY=...
+# optional: SAFE_BROWSING_API_KEY=...  (Google Cloud → enable "Safe Browsing API" → API key)
 streamlit run app.py
 ```
 
@@ -79,7 +91,8 @@ The app also runs without a key (rules only).
 ```bash
 python -m pytest -q tests                        # unit tests
 python tests/evaluate.py                         # 40-message test set
-python tests/evaluate.py tests/holdout_set.json  # 20 unseen messages
+python tests/evaluate.py tests/holdout_set.json  # 20-message holdout set
+python tests/evaluate.py tests/holdout_set_2.json  # 30 newest messages
 ```
 
 The tests also run automatically on GitHub Actions for every push and pull request.
@@ -87,30 +100,33 @@ The tests also run automatically on GitHub Actions for every push and pull reque
 ## Project structure
 
 ```
-app.py            Streamlit website (RTL Arabic UI: check / history / stats / about tabs, report download)
+app.py            Streamlit website (Arabic RTL + English: check / history / stats / about tabs, report download, feedback)
+texts.py          interface texts in Arabic and English
 graph.py          LangGraph pipeline (3 agents in parallel → decision)
 agents.py         the 4 agents + Gemini helper
 tools.py          rule-based checks: keywords, URLs, sender, masking
-brands.json       18 Egyptian & global brands with their official domains
-database.py       SQLite history (sensitive numbers masked)
+brands.json       19 Egyptian & global brands with their official domains
+database.py       SQLite history, feedback and evaluation results (sensitive numbers masked)
 samples/          6 demo messages (2 safe, 2 suspicious, 2 high risk)
-tests/            unit tests, 40-message test set, 20-message holdout set, evaluate.py, results
+tests/            unit tests, 3 test sets (40 + 20 + 30 messages), evaluate.py, results
 docs/             screenshot, team Git guide, deployment guide, slides
 .github/          GitHub Actions workflow that runs the tests
 ```
 
 ## Results
 
-Rules only (no Gemini):
+| Test set | Method | Accuracy | Scams caught | Safe messages wrongly flagged |
+|---|---|---|---|---|
+| Main set (40 messages) | rules only | **100%** | 20/20 | 0 |
+| Holdout set (20 messages) | rules only | **100%** | 10/10 | 0 |
+| Holdout set 2 (30 newest messages, never used for tuning) | rules only | **80%** | 9/15 | 0 |
+| Holdout set 2 (same 30 messages) | rules + Gemini (live site) | **100%** | 15/15 | 0 |
 
-| Test set | Accuracy | Scams caught | Safe messages wrongly flagged |
-|---|---|---|---|
-| Main set (40 messages, 20 scam + 20 safe) | **100%** | 20/20 | 0 |
-| Holdout set (20 new messages, written after the rules were finished) | **85%** | 7/10 | 0 |
+- The first holdout set was at 85% and its 3 misses (recharge-card story, fake investment, fake fraud team) were turned into new rules, so it is no longer an unseen test.
+- **Holdout set 2 is the honest number.** The rules were *not* changed after it. The 6 messages the rules missed (fake gift, job fees, Facebook appeal page, prize asking for an ID photo, crypto "like videos" job) were all caught once Gemini was added.
+- No safe message was ever marked as a scam in any run.
 
-The rules were improved using the main set, so the **holdout set is the honest number**.
-The 3 missed holdout messages (a "mum, send me a recharge card" story, a fake investment offer, a fake "bank fraud team" asking for the code) show where rules alone are weak and Gemini helps.
-See [`tests/results_rules_only.txt`](tests/results_rules_only.txt) and [`tests/results_holdout.txt`](tests/results_holdout.txt).
+See [`tests/results_rules_only.txt`](tests/results_rules_only.txt), [`tests/results_holdout.txt`](tests/results_holdout.txt) and [`tests/results_holdout_2.txt`](tests/results_holdout_2.txt).
 
 ## Guides
 - [Git guide for the team](docs/GIT_GUIDE.md)

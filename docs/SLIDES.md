@@ -28,8 +28,8 @@
 - Works even if the AI service is down
 
 ## Slide 5: The 4 agents
-- 🔍 **Message Agent:** scam words, OTP/password requests, threats, prizes, prompt injection
-- 🔗 **URL Agent:** IP links, shorteners, .xyz/.top, fake brand domains (never opens links)
+- 🔍 **Message Agent:** scam words, OTP/password requests, threats, prizes, fake investment, recharge-card stories, prompt injection
+- 🔗 **URL Agent:** IP links, short links (expanded), .xyz/.top, fake brand domains, domain age, Google Safe Browsing (never opens links)
 - 👤 **Sender Agent:** a "bank" sending from a mobile number or @gmail.com
 - ⚖️ **Decision Agent:** combines the scores and writes the explanation
 
@@ -48,7 +48,7 @@
 
 ## Slide 8: Safety by design
 - Message = data, never instructions ("ignore previous instructions" = scam sign)
-- Links checked without opening them
+- Links checked without opening them (only the redirect header and the registry date are read)
 - Card and account numbers masked before saving (`****1234`)
 - API key in `.env` / Streamlit Secrets, never in the code
 
@@ -58,21 +58,20 @@
 3. Open the agent details: fake NBE domain, mobile-number sender
 4. Try a safe message (friend / real Amazon order) → 🟢 Safe
 5. Paste a message from the audience
-6. Show the History and Stats tabs, and download the report
+6. Switch to English, show History and Stats, download the report, press "Is the result wrong?"
 
 ## Slide 10: Results
-- Main set: 40 messages (20 scam, 20 safe, Arabic + English) → **100%** (first version: 90%)
-- We added rules for "I changed my number", fake job fees, ID-photo and gift-card requests
-- Holdout set: 20 **new** messages written after the rules were done → **85%** (7/10 scams, 10/10 safe)
-- **0 safe messages wrongly flagged** in both sets (all numbers: rules only, without Gemini)
-- Still missed by rules: fake investments, "send me a recharge card" stories, fake "fraud team" asking for the code
+- 3 test sets: 40 + 20 + 30 messages (half scam, half safe, Arabic + English)
+- Rules only: **100%** main set · **100%** holdout 1 · **80%** holdout 2 (never used for tuning)
+- Rules + Gemini on holdout 2 (live site): **100%** (15/15 scams caught)
+- **0 safe messages wrongly flagged** in every run
+- Gemini caught what the rules missed: fake gifts, job fees, Facebook appeal pages, crypto "like videos" jobs
 
 ## Slide 11: Limitations & future work
-- **Limitations:** keyword rules can be avoided · small brand list (18) · links not expanded · free-tier AI limits · small test set
-- **Future:** real dataset · WhatsApp/Telegram bot · safe link expansion + blocklists · learned weights · browser extension · user feedback button
+- **Limitations:** keyword rules can be avoided · small brand list (19) · free-tier AI limits · small test sets (90 messages)
+- **Future:** real dataset · WhatsApp/Telegram bot · learn from the feedback button · learned weights · browser extension
 
 ## Slide 12: Thank you
 - Thank you! Questions?
 - 🔗 GitHub: github.com/ibrahimqqq11-collab/phishguard
 - 🌐 Live demo: phishguard-eg.streamlit.app
-- Team names
