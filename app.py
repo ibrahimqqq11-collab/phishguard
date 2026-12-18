@@ -17,11 +17,13 @@ if os.path.exists(".env"):
 import hmac
 
 from agents import get_gemini, get_secret, read_screenshot
-from database import (clear_history, count_by_level, count_feedback, load_evaluations, load_history,
+from database import (clear_history, count_by_level, count_feedback, count_wrong, load_evaluations, load_history,
                       save_analysis, save_evaluation, save_feedback)
 from gmail_watch import check_inbox, clean_login, get_status, set_paused
 from graph import analyze
+from report import make_pdf_report
 from texts import UI, translate_reason
+from tools import find_marks
 
 st.set_page_config(page_title="PhishGuard", page_icon="🛡️", layout="centered")
 
@@ -114,9 +116,31 @@ CSS = """
           white-space: nowrap; }
   .muted { color: var(--muted); font-size: .82rem; white-space: nowrap; }
   code { direction: ltr; }
+  @property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
+  @property --n { syntax: '<integer>'; inherits: false; initial-value: 0; }
+  .gauge { animation: fill 1.2s ease-out forwards; }
+  @keyframes fill { from { --p: 0; } to { --p: var(--target); } }
+  .gauge-score::after { content: counter(n); counter-reset: n var(--n); animation: count 1.2s ease-out forwards; }
+  @keyframes count { from { --n: 0; } to { --n: var(--target); } }
+  .agent-card.pop { opacity: 0; animation: rise .5s ease-out forwards; }
+  .agent-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .agent-icon { width: 34px; height: 34px; min-width: 34px; border-radius: 10px; display: flex;
+                align-items: center; justify-content: center; }
+  .agent-tag { border-radius: 999px; padding: 1px 9px; font-size: .75rem; font-weight: 700; color: #ffffff; }
+  .marked { background: var(--soft); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+            line-height: 2.1; direction: {{DIR}}; text-align: {{ALIGN}}; white-space: pre-wrap; word-break: break-word; }
+  .marked mark { background: #ffe0b2; color: #6d3b00; border-radius: 6px; padding: 1px 4px; }
+  .marked mark.link { background: #ffcdd2; color: #8e0000; direction: ltr; unicode-bidi: embed; }
+  .logo { background: linear-gradient(135deg, #0e2a47, #3d7bc4); box-shadow: 0 8px 20px rgba(14, 42, 71, .25); }
+  .logo svg { animation: beat 3s ease-in-out infinite; }
+  @keyframes beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
   @media (max-width: 640px) { .result-card { flex-direction: column; text-align: center; }
                               .block-container { margin-top: 0; border-radius: 0; padding: 1.2rem; }
-                              .top h1 { font-size: 1.6rem; } }
+                              .top h1 { font-size: 1.6rem; } .top p { font-size: .9rem; }
+                              .stTabs [data-baseweb="tab-list"] { overflow-x: auto; flex-wrap: nowrap; }
+                              .stTabs [data-baseweb="tab"] { padding: 6px 8px; white-space: nowrap; }
+                              .agent-card { min-height: 0; margin-bottom: 8px; }
+                              .gauge { width: 118px; min-width: 118px; height: 118px; } }
 </style>
 """
 
@@ -254,40 +278,6 @@ def clear_boxes():
     st.session_state.pop("last_result", None)
 
 
-def make_text_report(text, sender, result):
-    final = result["final"]
-    lines = [
-        "PhishGuard",
-        "=" * 40,
-        T["levels"][final["level"]] + " (" + final["level"] + ") - " + str(final["score"]) + "/100",
-        "",
-        T["message"] + ":",
-        text,
-        "",
-        T["sender"] + ": " + (sender or "-"),
-        "",
-        T["summary"] + ":",
-        final["explanation"],
-        "",
-        T["reasons"] + ":",
-    ]
-    for reason in final["top_reasons"]:
-        lines.append("- " + tr(reason))
-    lines.append("")
-    lines.append(T["advice"] + ":")
-    for tip in final["advice"]:
-        lines.append("- " + tip)
-    lines.append("")
-    lines.append(T["agents"] + ":")
-    for name, title in T["agent_names"].items():
-        part = result.get(name + "_result")
-        if part is None or part["score"] is None:
-            lines.append(title + ": -")
-        else:
-            lines.append(title + ": " + str(part["score"]) + "/100")
-    return "\n".join(lines)
-
-
 def show_result_card(final):
     color = COLORS[final["level"]]
     english_label = ""
@@ -295,13 +285,27 @@ def show_result_card(final):
         english_label = ' <span style="font-size:1rem;color:#90a4ae">(' + final["level"] + ")</span>"
     st.markdown(
         '<div class="result-card" style="border-color:' + color + '55">'
-        '<div class="gauge" style="background: conic-gradient(' + color + " " + str(final["score"]) +
-        '%, ' + THEME["border"] + ' 0)"><div class="gauge-inner"><div class="gauge-score" style="color:' + color + '">' +
-        str(final["score"]) + '</div><div class="gauge-max">' + T["of_100"] + '</div></div></div>'
+        '<div class="gauge" style="--target:' + str(final["score"]) + ';background: conic-gradient(' + color +
+        ' calc(var(--p) * 1%), ' + THEME["border"] + ' 0)"><div class="gauge-inner"><div class="gauge-score" style="color:' +
+        color + ';--target:' + str(final["score"]) + '"></div><div class="gauge-max">' + T["of_100"] + '</div></div></div>'
         '<div><p class="level-title" style="color:' + color + '">' + T["levels"][final["level"]] + english_label + "</p>"
         '<p class="level-sub">' + T["level_text"][final["level"]] + "</p></div></div>",
         unsafe_allow_html=True,
     )
+
+
+ICONS = {
+    "message": '<path d="M4 5h16v11H8l-4 4z" stroke="COLOR" stroke-width="2" fill="none" stroke-linejoin="round"/>',
+    "url": '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" '
+           'stroke="COLOR" stroke-width="2" fill="none" stroke-linecap="round"/>',
+    "sender": '<circle cx="12" cy="8" r="4" stroke="COLOR" stroke-width="2" fill="none"/>'
+              '<path d="M4 21c1-4 4-6 8-6s7 2 8 6" stroke="COLOR" stroke-width="2" fill="none" stroke-linecap="round"/>',
+}
+
+
+def agent_icon(name, color):
+    svg = '<svg width="20" height="20" viewBox="0 0 24 24">' + ICONS[name].replace("COLOR", color) + "</svg>"
+    return '<div class="agent-icon" style="background:' + color + '22">' + svg + "</div>"
 
 
 def show_agent_cards(result):
@@ -310,6 +314,8 @@ def show_agent_cards(result):
     index = 0
     for name, title in T["agent_names"].items():
         part = result.get(name + "_result")
+        color = "#90a4ae"
+        tag = ""
         if part is None:
             body = '<div class="agent-score" style="color:#b0bec5">—</div>' \
                    '<div class="agent-meta">' + T["skipped_links"] + '</div>'
@@ -318,15 +324,46 @@ def show_agent_cards(result):
                    '<div class="agent-meta">' + T["skipped_sender"] + '</div>'
         else:
             color = score_color(part["score"])
+            level = "Safe"
+            if part["score"] >= 70:
+                level = "High Risk"
+            elif part["score"] >= 40:
+                level = "Suspicious"
+            tag = '<span class="agent-tag" style="background:' + color + '">' + T["levels"][level] + "</span>"
             weight = round(final["weights"][name] * 100)
             body = ('<div class="agent-score" style="color:' + color + '">' + str(part["score"]) +
                     '<span style="font-size:.9rem;color:#90a4ae">/100</span></div>'
                     '<div class="bar"><div class="bar-fill" style="width:' + str(part["score"]) +
-                    "%;background:" + color + '"></div></div>'
+                    "%;background:" + color + ";animation-delay:" + str(0.3 + index * 0.25) + 's"></div></div>'
                     '<div class="agent-meta">' + T["weight"] + str(weight) + "%</div>")
-        columns[index].markdown('<div class="agent-card"><div class="agent-name">' + title + "</div>" + body +
-                                "</div>", unsafe_allow_html=True)
+        delay = "animation-delay:" + str(index * 0.25) + "s;"
+        columns[index].markdown('<div class="agent-card pop" style="' + delay + "background:" + color + '0d">'
+                                '<div class="agent-head">' + agent_icon(name, color) + '<div class="agent-name" '
+                                'style="margin:0">' + title + "</div>" + '<span style="margin-inline-start:auto">' +
+                                tag + "</span></div>" + body + "</div>", unsafe_allow_html=True)
         index = index + 1
+
+
+def marked_html(text):
+    html = ""
+    last = 0
+    for start, end, kind in find_marks(text):
+        html = html + safe_html(text[last:start])
+        css_class = ""
+        if kind == "link":
+            css_class = ' class="link"'
+        html = html + "<mark" + css_class + ">" + safe_html(text[start:end]) + "</mark>"
+        last = end
+    html = html + safe_html(text[last:])
+    return html
+
+
+def show_marks(text, final):
+    if final["level"] == "Safe" or len(find_marks(text)) == 0:
+        return
+    st.markdown('<div class="section-title">' + T["marks_title"] + "</div>", unsafe_allow_html=True)
+    st.markdown('<div class="marked">' + marked_html(text) + "</div>", unsafe_allow_html=True)
+    st.caption(T["marks_note"])
 
 
 def send_feedback(user_says):
@@ -357,6 +394,7 @@ def show_report(text, sender, result):
 
     st.markdown('<div class="section-title">' + T["summary"] + "</div>", unsafe_allow_html=True)
     st.write(final["explanation"])
+    show_marks(text, final)
 
     st.markdown('<div class="section-title">' + T["reasons"] + "</div>", unsafe_allow_html=True)
     css_class = "reason safe" if final["level"] == "Safe" else "reason"
@@ -382,8 +420,8 @@ def show_report(text, sender, result):
             st.caption(T["method"] + part["method"])
 
     show_feedback_buttons()
-    st.download_button(T["download"], make_text_report(text, sender, result), file_name="phishguard_report.txt",
-                       mime="text/plain", use_container_width=True)
+    st.download_button(T["download"], make_pdf_report(text, sender, result, LANG), file_name="phishguard_report.pdf",
+                       mime="application/pdf", use_container_width=True)
 
 
 def check_tab():
@@ -397,6 +435,8 @@ def check_tab():
     st.text_area(T["message"], key="text", height=150, placeholder=T["message_hint"])
     st.text_input(T["sender"], key="sender", placeholder=T["sender_hint"])
     image = st.file_uploader(T["upload"], type=["png", "jpg", "jpeg", "webp"])
+    if image is not None:
+        st.image(image, caption=T["image_preview"], width=220)
 
     col1, col2 = st.columns([3, 1])
     analyze_clicked = col1.button(T["analyze"], type="primary", use_container_width=True)
@@ -427,8 +467,12 @@ def check_tab():
             st.warning(T["empty"])
             return
 
-        with st.spinner(T["working"]):
+        with st.status(T["working"], expanded=True) as status:
+            st.write("✓ " + T["step_read"])
+            st.write("⏳ " + T["step_agents"])
             result = analyze(text, sender, LANG)
+            st.write("✓ " + T["step_decision"])
+            status.update(label=T["step_done"], state="complete", expanded=False)
         save_analysis(text, sender, result, st.session_state.session_id)
         st.session_state.last_result = {"text": text, "sender": sender, "result": result}
         st.session_state.feedback_sent = False
@@ -499,6 +543,9 @@ def stats_tab():
     col3.metric(T["levels"]["Suspicious"], counts["Suspicious"])
     col4.metric(T["levels"]["High Risk"], counts["High Risk"])
     col5.metric(T["reports"], count_feedback())
+    wrong = count_wrong()
+    if wrong > 0:
+        st.caption(str(wrong) + " " + T["wrong_reports"])
     if total > 0:
         for level in ["High Risk", "Suspicious", "Safe"]:
             percent = round(counts[level] / total * 100)
@@ -603,6 +650,29 @@ def mask_email(address):
     return name[:3] + "****@" + domain
 
 
+def show_gmail_chart(reports):
+    days = []
+    counts = {"Safe": [], "Suspicious": [], "High Risk": []}
+    for item in reversed(reports):
+        day = item.get("day", "")
+        if day not in days:
+            days.append(day)
+            for level in counts:
+                counts[level].append(0)
+        counts[item["level"]][days.index(day)] = counts[item["level"]][days.index(day)] + 1
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric(T["gmail_total"], len(reports))
+    col2.metric(T["levels"]["Safe"], sum(counts["Safe"]))
+    col3.metric(T["levels"]["Suspicious"], sum(counts["Suspicious"]))
+    col4.metric(T["levels"]["High Risk"], sum(counts["High Risk"]))
+    data = {"day": days}
+    for level in counts:
+        data[T["levels"][level]] = counts[level]
+    st.caption(T["gmail_chart"])
+    st.bar_chart(data, x="day", y=[T["levels"]["Safe"], T["levels"]["Suspicious"], T["levels"]["High Risk"]],
+                 color=[COLORS["Safe"], COLORS["Suspicious"], COLORS["High Risk"]], height=220)
+
+
 def gmail_tab():
     address = get_secret("GMAIL_ADDRESS")
     password = get_secret("GMAIL_APP_PASSWORD")
@@ -656,10 +726,13 @@ def gmail_tab():
         st.success(T["gmail_checked"].format(len(checked)))
         info = get_status(address, password)
 
+    if len(info["reports"]) > 0:
+        show_gmail_chart(info["reports"])
+
     st.markdown("#### " + T["gmail_recent"])
     if len(info["reports"]) == 0:
         st.caption(T["gmail_none"])
-    for item in info["reports"]:
+    for item in info["reports"][:10]:
         st.markdown(dot(COLORS[item["level"]]) + " <b>" + item["level"] + " " + safe_html(item["score"]) + "</b> · " +
                     safe_html(item["subject"][:70]) + ' <span style="color:var(--muted);font-size:0.85em">' +
                     safe_html(item["date"]) + "</span>", unsafe_allow_html=True)

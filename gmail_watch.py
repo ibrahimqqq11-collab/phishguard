@@ -235,7 +235,7 @@ def set_paused(address, password, paused):
     imap.logout()
 
 
-def get_status(address, password, limit=10):
+def get_status(address, password, limit=50):
     imap = open_inbox(address, password)
     paused = is_paused(imap)
     imap.select("INBOX", readonly=True)
@@ -254,7 +254,13 @@ def get_status(address, password, limit=10):
         rest = subject[len(level):].strip()
         score = rest.split(" ")[0]
         title = rest[len(score):].strip(" -")
-        reports.append({"date": header.get("Date", "")[:22], "level": level, "score": score, "subject": title})
+        day = ""
+        try:
+            day = email.utils.parsedate_to_datetime(header.get("Date", "")).strftime("%m-%d")
+        except Exception:
+            pass
+        reports.append({"date": header.get("Date", "")[:22], "day": day, "level": level, "score": score,
+                        "subject": title})
     imap.logout()
     return {"paused": paused, "reports": reports}
 

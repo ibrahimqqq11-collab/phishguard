@@ -173,6 +173,54 @@ def message_signals(text):
     return score, reasons
 
 
+
+def word_matches(word, key_word, arabic):
+    if not arabic:
+        return word == key_word
+    for pre in ARABIC_PREFIXES:
+        for suf in ARABIC_SUFFIXES:
+            if word == pre + key_word + suf:
+                return True
+    return False
+
+
+def find_marks(text):
+    score, reasons = message_signals(text)
+    words = []
+    for match in re.finditer(r"\w+", text):
+        words.append([match.start(), match.end(), normalize(match.group())])
+    marks = []
+    for sign in SCAM_SIGNS:
+        if sign["reason"] not in reasons:
+            continue
+        for keyword in sign["keywords"]:
+            key_words = split_words(normalize(keyword))
+            size = len(key_words)
+            arabic = is_arabic(keyword)
+            for start in range(len(words) - size + 1):
+                found = True
+                for k in range(size):
+                    if not word_matches(words[start + k][2], key_words[k], arabic):
+                        found = False
+                if found:
+                    marks.append([words[start][0], words[start + size - 1][1], "word"])
+    for url in extract_urls(text):
+        position = text.find(url)
+        while position != -1:
+            marks.append([position, position + len(url), "link"])
+            position = text.find(url, position + 1)
+    marks.sort()
+    clean_marks = []
+    for mark in marks:
+        if len(clean_marks) > 0 and mark[0] < clean_marks[-1][1]:
+            if mark[1] > clean_marks[-1][1]:
+                clean_marks[-1][1] = mark[1]
+            if mark[2] == "link":
+                clean_marks[-1][2] = "link"
+        else:
+            clean_marks.append(mark)
+    return clean_marks
+
 SHORTENERS = ["bit.ly", "tinyurl.com", "t.co", "goo.gl", "cutt.ly", "is.gd", "ow.ly", "rb.gy",
               "shorturl.at", "tiny.cc"]
 SUSPICIOUS_TLDS = ["xyz", "top", "click", "link", "online", "site", "info", "buzz", "live", "icu",

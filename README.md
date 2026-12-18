@@ -107,6 +107,7 @@ agents.py         the 4 agents + Gemini helper
 tools.py          rule-based checks: keywords, URLs, sender, masking
 brands.json       19 Egyptian & global brands with their official domains
 gmail_watch.py    checks new Gmail emails and sends a report for each one (runs on GitHub Actions)
+report.py         builds the PDF report (fpdf2 + Cairo font in fonts/)
 database.py       SQLite history, feedback and evaluation results (sensitive numbers masked)
 samples/          6 demo messages (2 safe, 2 suspicious, 2 high risk)
 tests/            unit tests, 3 test sets (40 + 20 + 30 messages), evaluate.py, results
@@ -130,6 +131,12 @@ docs/             screenshot, team Git guide, deployment guide, slides
 See [`tests/results_rules_only.txt`](tests/results_rules_only.txt), [`tests/results_holdout.txt`](tests/results_holdout.txt) and [`tests/results_holdout_2.txt`](tests/results_holdout_2.txt).
 
 ## Gmail watch (optional)
+
+#### New in this version
+- The suspicious words and links are highlighted inside the message.
+- The result can be downloaded as a PDF report (Arabic or English).
+- The result appears step by step: agents' cards, an animated score gauge and a level tag for each agent.
+- The Gmail tab shows counts and a chart of the last 7 days.
 
 `gmail_watch.py` reads the emails received in the last day, runs them through the same 4 agents and sends a report email for each one (level, score, reasons, advice, card numbers masked). It runs every 10 minutes on GitHub Actions (`.github/workflows/gmail_watch.yml`) and can be turned on or off from the **Gmail** tab on the website (owner password) or from the Actions page. Setup steps are in [DEPLOY.md](docs/DEPLOY.md).
 

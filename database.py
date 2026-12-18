@@ -135,6 +135,15 @@ def count_feedback():
     return row[0]
 
 
+def count_wrong():
+    connection = connect_extra()
+    row = connection.execute(
+        "SELECT COUNT(*) FROM feedback WHERE (user_says = 'scam' AND level = 'Safe') "
+        "OR (user_says = 'safe' AND level != 'Safe')").fetchone()
+    connection.close()
+    return row[0]
+
+
 def save_evaluation(test_file, total, correct, caught, scams, false_alarms, method):
     connection = connect_extra()
     connection.execute(
