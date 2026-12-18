@@ -10,7 +10,7 @@ from email.utils import parseaddr
 from agents import get_secret
 from graph import analyze
 from texts import translate_reason
-from tools import mask_sensitive
+from tools import FREE_EMAIL_DOMAINS, lookalike_brand, mask_sensitive
 
 REPORT_TAG = "PhishGuard-Report"
 CHECKED_LABEL = "PhishGuard"
@@ -60,6 +60,15 @@ def get_body(message):
     return rich
 
 
+def dmarc_passed(message, address):
+    domain = address.split("@")[-1].lower()
+    for header in message.get_all("Authentication-Results") or []:
+        header = header.lower()
+        if "dmarc=pass" in header and "header.from=" + domain in header:
+            return True
+    return False
+
+
 def read_email(raw):
     message = email.message_from_bytes(raw)
     name, address = parseaddr(decode_text(message.get("From")))
@@ -67,12 +76,30 @@ def read_email(raw):
     body = get_body(message)
     name = " ".join(name.split())
     subject = " ".join(subject.split())
-    return {"name": name, "address": address, "subject": subject, "body": body}
+    domain = address.split("@")[-1].lower()
+    verified = False
+    if dmarc_passed(message, address) and domain not in FREE_EMAIL_DOMAINS and lookalike_brand(domain) is None:
+        verified = True
+    return {"name": name, "address": address, "subject": subject, "body": body, "verified": verified}
 
 
 def check_email(mail, lang="ar"):
     text = mail["subject"] + "\n" + mail["name"] + "\n" + mail["body"][:3000]
-    return analyze(text, mail["address"], lang=lang)
+    result = analyze(text, mail["address"], lang=lang)
+    final = result["final"]
+    url_score = 0
+    if result.get("url_result"):
+        url_score = result["url_result"]["score"]
+    if mail.get("verified") and url_score < 70 and final["score"] >= 40:
+        domain = mail["address"].split("@")[-1]
+        final["score"] = 20
+        final["level"] = "Safe"
+        final["top_reasons"] = ["الإيميل جاي فعلًا من الدومين الرسمي (" + domain + ") وGmail اتأكد إن محدش منتحل اسمه"] + final["top_reasons"][:2]
+        final["explanation"] = "This email really comes from " + domain + " (checked by Gmail), so it is safe. Still, never share your codes with anyone."
+        if lang == "ar":
+            final["explanation"] = "الإيميل ده جاي فعلًا من " + domain + " وجوجل اتأكد من ده، فهو آمن. بس برضو متدّيش الكود لأي حد."
+        final["advice"] = ["متدّيش أي كود أو باسورد لحد، حتى لو قال إنه من الشركة."]
+    return result
 
 
 def reason_text(reason, lang):

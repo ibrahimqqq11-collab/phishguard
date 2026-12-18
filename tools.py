@@ -259,7 +259,8 @@ def lookalike_brand(domain):
                     return brand["name"]
                 if len(real_name) >= 5 and real_name in clean:
                     return brand["name"]
-                if len(real_name) >= 5 and edit_distance(clean, real_name) <= 2:
+                close_length = abs(len(clean) - len(real_name)) <= 1
+                if len(real_name) >= 5 and close_length and edit_distance(clean, real_name) <= 2:
                     return brand["name"]
     return None
 

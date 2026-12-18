@@ -61,3 +61,29 @@ def test_subject_with_line_breaks():
     assert mail["subject"] == "Your account has been locked"
     result = check_email(mail, "ar")
     build_report(mail, result, "me@gmail.com", "me@gmail.com", "ar")
+
+
+def test_verified_github_code_email_is_safe():
+    raw = (b"Authentication-Results: mx.google.com; dkim=pass header.i=@github.com; dmarc=pass (p=REJECT) header.from=github.com\r\n"
+           b"From: GitHub <noreply@github.com>\r\nSubject: [GitHub] Sudo email verification code\r\n\r\n"
+           b"Here is your GitHub sudo authentication code: 123456. If you did not attempt this, change your password.")
+    mail = read_email(raw)
+    assert mail["verified"]
+    assert check_email(mail, "en")["final"]["level"] == "Safe"
+
+
+def test_fake_github_without_dmarc_is_not_trusted():
+    raw = (b"From: GitHub <noreply@github.com>\r\nSubject: Verify your account\r\n\r\n"
+           b"Send your password and verification code now or your account will be closed http://github-login.xyz")
+    mail = read_email(raw)
+    assert not mail["verified"]
+    assert check_email(mail, "en")["final"]["level"] != "Safe"
+
+
+def test_lookalike_domain_with_dmarc_is_not_trusted():
+    raw = (b"Authentication-Results: mx.google.com; dmarc=pass header.from=paypa1-support.com\r\n"
+           b"From: PayPal <service@paypa1-support.com>\r\nSubject: Account locked\r\n\r\n"
+           b"Verify your password and card number now: http://paypa1-support.com/login")
+    mail = read_email(raw)
+    assert not mail["verified"]
+    assert check_email(mail, "en")["final"]["level"] != "Safe"
